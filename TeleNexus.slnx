@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TeleNexus.Api/TeleNexus.Api.csproj" />
+    <Project Path="src/TeleNexus.Application/TeleNexus.Application.csproj" />
+    <Project Path="src/TeleNexus.Domain/TeleNexus.Domain.csproj" />
+    <Project Path="src/TeleNexus.Infrastructure/TeleNexus.Infrastructure.csproj" />
+  </Folder>
+</Solution>
