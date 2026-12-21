@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TeleNexus.Infrastructure.Persistence;
+using TeleNexus.Application.CellTowers;
+using TeleNexus.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +16,12 @@ var connectionString =
 builder.Services.AddDbContext<TeleNexusDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddScoped<ICellTowerRepository,
+    CellTowerRepository>();
+
+builder.Services.AddScoped<CellTowerService>();
 var app = builder.Build();
+
 
 if (app.Environment.IsDevelopment())
 {
