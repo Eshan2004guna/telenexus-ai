@@ -1,0 +1,246 @@
+.tower-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+}
+
+.tower-dialog::backdrop {
+  background: rgba(4, 10, 20, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+.tower-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tower-dialog-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--primary-muted);
+  color: var(--primary);
+  border-radius: var(--radius-md);
+}
+
+.tower-dialog-header h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.tower-dialog-header p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.dialog-close {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tower-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 24px;
+  margin: 0;
+  border: 0;
+}
+
+.tower-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tower-form-field label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tower-form-field input,
+.tower-form-field select {
+  width: 100%;
+  height: 44px;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.tower-form-field input:focus,
+.tower-form-field select:focus {
+  border-color: var(--primary);
+}
+
+.tower-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.tower-form-error {
+  margin: 0 24px 18px;
+  padding: 12px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .tower-form-grid {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+
+  .tower-dialog-header,
+  .tower-dialog-footer {
+    padding: 18px;
+  }
+}
+
+.tower-details-body,
+.tower-delete-body {
+  padding: 24px;
+}
+
+.tower-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.tower-details-heading h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.tower-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.tower-detail-item {
+  background: var(--bg-primary);
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+.tower-detail-item dt {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.tower-detail-item dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tower-detail-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.tower-dialog-icon.danger {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.tower-delete-body > p {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+}
+
+.tower-delete-record {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+}
+
+.tower-delete-record > svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.tower-delete-record strong,
+.tower-delete-record span {
+  display: block;
+}
+
+.tower-delete-record span {
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.tower-delete-body .tower-delete-warning {
+  color: var(--danger);
+  margin: 0;
+}
+
+.infra-button.danger {
+  color: var(--danger);
+}
+
+.infra-button.danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.infra-button.danger-solid {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.infra-button.danger-solid:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.tower-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .tower-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tower-dialog-footer {
+    flex-wrap: wrap;
+  }
+}

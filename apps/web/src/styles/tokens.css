@@ -1,0 +1,47 @@
+:root {
+  /* Backgrounds */
+  --bg-primary: #0b1220;
+  --bg-sidebar: #0f1725;
+  --bg-surface: #111c2e;
+  --bg-elevated: #172337;
+  --bg-hover: #1c2b40;
+
+  /* Brand */
+  --primary: #22d3ee;
+  --primary-hover: #06b6d4;
+  --primary-muted: rgba(34, 211, 238, 0.12);
+
+  /* Text */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* Borders */
+  --border: #263348;
+
+  /* Network status */
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #38bdf8;
+  --unknown: #64748b;
+
+  /* AI intelligence */
+  --ai-accent: #a78bfa;
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 72px;
+  --header-height: 64px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Typography */
+  --font-family: Inter, system-ui, sans-serif;
+
+  /* Animation */
+  --transition: 180ms ease;
+}
