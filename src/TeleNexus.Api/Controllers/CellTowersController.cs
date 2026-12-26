@@ -1,14 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using TeleNexus.Application.CellTowers;
+using Microsoft.AspNetCore.Authorization;
+using TeleNexus.Application.Auth;
 
 namespace TeleNexus.Api.Controllers;
 
 [ApiController]
 [Route("api/towers")]
+[Authorize(Policy = AuthorizationPolicyNames.TowersRead)]
 public class CellTowersController : ControllerBase
 {
      
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicyNames.TowersWrite)]
 public async Task<ActionResult<CellTowerDto>> Create(
     CreateCellTowerRequest request,
     CancellationToken cancellationToken)
@@ -32,6 +36,7 @@ public async Task<ActionResult<CellTowerDto>> Create(
 
 
      [HttpPut("{id:guid}")]
+     [Authorize(Policy = AuthorizationPolicyNames.TowersWrite)]
 public async Task<ActionResult<CellTowerDto>> Update(
     Guid id,
     CreateCellTowerRequest request,
@@ -58,6 +63,7 @@ public async Task<ActionResult<CellTowerDto>> Update(
 
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AuthorizationPolicyNames.TowersDelete)]
 public async Task<IActionResult> Delete(
     Guid id,
     CancellationToken cancellationToken)
