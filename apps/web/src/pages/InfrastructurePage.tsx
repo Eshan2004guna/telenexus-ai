@@ -14,6 +14,8 @@ import {
 
 import { getCellTowers } from "../services/cellTowerService";
 
+import { useTowerPermissions } from "../auth/useTowerPermissions";
+
 import TowerFormDialog from "../components/towers/TowerFormDialog";
 import TowerRecordDialog from "../components/towers/TowerRecordDialog";
 
@@ -72,6 +74,9 @@ type RecordState =
   | null;
 
 export default function InfrastructurePage() {
+  const { canWrite, canDelete } =
+    useTowerPermissions();
+
   const [filters, setFilters] =
     useState<Filters>(emptyFilters);
 
@@ -104,7 +109,10 @@ export default function InfrastructurePage() {
     )
       .then((data) => {
         if (!controller.signal.aborted) {
-          setState({ status: "ready", data });
+          setState({
+            status: "ready",
+            data,
+          });
         }
       })
       .catch((error) => {
@@ -123,12 +131,20 @@ export default function InfrastructurePage() {
   }, [query]);
 
   function load(nextQuery: TowerQuery) {
-    setState({ status: "loading" });
-    setQuery({ ...nextQuery });
+    setState({
+      status: "loading",
+    });
+
+    setQuery({
+      ...nextQuery,
+    });
   }
 
   function resetFilters() {
-    setFilters({ ...emptyFilters });
+    setFilters({
+      ...emptyFilters,
+    });
+
     setNotice("");
 
     load({
@@ -163,6 +179,7 @@ export default function InfrastructurePage() {
 
   function handleTowerDeleted() {
     setRecord(null);
+
     setNotice("Cell tower deleted successfully.");
 
     load({
@@ -172,6 +189,10 @@ export default function InfrastructurePage() {
   }
 
   function openEditor(tower: CellTower) {
+    if (!canWrite) {
+      return;
+    }
+
     setNotice("");
     setRecord(null);
 
@@ -203,21 +224,29 @@ export default function InfrastructurePage() {
             Refresh
           </button>
 
-          <button
-            className="infra-button primary"
-            onClick={() => {
-              setNotice("");
-              setEditor({ mode: "create" });
-            }}
-          >
-            <Plus size={18} />
-            Add Tower
-          </button>
+          {canWrite && (
+            <button
+              className="infra-button primary"
+              onClick={() => {
+                setNotice("");
+
+                setEditor({
+                  mode: "create",
+                });
+              }}
+            >
+              <Plus size={18} />
+              Add Tower
+            </button>
+          )}
         </div>
       </div>
 
       {notice && (
-        <div className="infra-success-notice" role="status">
+        <div
+          className="infra-success-notice"
+          role="status"
+        >
           {notice}
         </div>
       )}
@@ -226,6 +255,7 @@ export default function InfrastructurePage() {
         <div className="infra-panel-header">
           <div className="infra-panel-title">
             <RadioTower size={20} />
+
             <h2>Cell Towers</h2>
           </div>
 
@@ -240,6 +270,7 @@ export default function InfrastructurePage() {
           className="infra-filters"
           onSubmit={(event) => {
             event.preventDefault();
+
             setNotice("");
 
             load({
@@ -250,7 +281,9 @@ export default function InfrastructurePage() {
           }}
         >
           <div className="infra-field">
-            <label htmlFor="tower-search">Search</label>
+            <label htmlFor="tower-search">
+              Search
+            </label>
 
             <div className="infra-search">
               <Search size={17} />
@@ -271,7 +304,9 @@ export default function InfrastructurePage() {
           </div>
 
           <div className="infra-field">
-            <label htmlFor="tower-region">Region</label>
+            <label htmlFor="tower-region">
+              Region
+            </label>
 
             <select
               id="tower-region"
@@ -283,10 +318,15 @@ export default function InfrastructurePage() {
                 })
               }
             >
-              <option value="">All regions</option>
+              <option value="">
+                All regions
+              </option>
 
               {regions.map((region) => (
-                <option key={region} value={region}>
+                <option
+                  key={region}
+                  value={region}
+                >
                   {region}
                 </option>
               ))}
@@ -294,7 +334,9 @@ export default function InfrastructurePage() {
           </div>
 
           <div className="infra-field">
-            <label htmlFor="tower-status">Status</label>
+            <label htmlFor="tower-status">
+              Status
+            </label>
 
             <select
               id="tower-status"
@@ -308,11 +350,25 @@ export default function InfrastructurePage() {
                 })
               }
             >
-              <option value="">All statuses</option>
-              <option value="Operational">Operational</option>
-              <option value="Degraded">Degraded</option>
-              <option value="Offline">Offline</option>
-              <option value="Unknown">Unknown</option>
+              <option value="">
+                All statuses
+              </option>
+
+              <option value="Operational">
+                Operational
+              </option>
+
+              <option value="Degraded">
+                Degraded
+              </option>
+
+              <option value="Offline">
+                Offline
+              </option>
+
+              <option value="Unknown">
+                Unknown
+              </option>
             </select>
           </div>
 
@@ -335,14 +391,21 @@ export default function InfrastructurePage() {
         </form>
 
         {state.status === "loading" && (
-          <div className="infra-state" role="status">
+          <div
+            className="infra-state"
+            role="status"
+          >
             Loading cell towers...
           </div>
         )}
 
         {state.status === "error" && (
-          <div className="infra-state" role="alert">
+          <div
+            className="infra-state"
+            role="alert"
+          >
             <h2>Unable to load infrastructure</h2>
+
             <p>{state.message}</p>
 
             <button
@@ -380,13 +443,19 @@ export default function InfrastructurePage() {
                           </div>
 
                           <div>
-                            <strong>{tower.name}</strong>
-                            <small>{tower.towerCode}</small>
+                            <strong>
+                              {tower.name}
+                            </strong>
+
+                            <small>
+                              {tower.towerCode}
+                            </small>
                           </div>
                         </div>
                       </td>
 
                       <td>{tower.region}</td>
+
                       <td>{tower.technology}</td>
 
                       <td>
@@ -394,12 +463,18 @@ export default function InfrastructurePage() {
                           className={`tower-status ${tower.status.toLowerCase()}`}
                         >
                           <span className="status-dot" />
+
                           {tower.status}
                         </span>
                       </td>
 
-                      <td>{tower.latitude.toFixed(4)}</td>
-                      <td>{tower.longitude.toFixed(4)}</td>
+                      <td>
+                        {tower.latitude.toFixed(4)}
+                      </td>
+
+                      <td>
+                        {tower.longitude.toFixed(4)}
+                      </td>
 
                       <td>
                         <div className="tower-row-actions">
@@ -419,30 +494,36 @@ export default function InfrastructurePage() {
                             <Eye size={16} />
                           </button>
 
-                          <button
-                            className="infra-button"
-                            title="Edit tower"
-                            aria-label={`Edit ${tower.name}`}
-                            onClick={() => openEditor(tower)}
-                          >
-                            <Pencil size={16} />
-                          </button>
+                          {canWrite && (
+                            <button
+                              className="infra-button"
+                              title="Edit tower"
+                              aria-label={`Edit ${tower.name}`}
+                              onClick={() =>
+                                openEditor(tower)
+                              }
+                            >
+                              <Pencil size={16} />
+                            </button>
+                          )}
 
-                          <button
-                            className="infra-button danger"
-                            title="Delete tower"
-                            aria-label={`Delete ${tower.name}`}
-                            onClick={() => {
-                              setNotice("");
+                          {canDelete && (
+                            <button
+                              className="infra-button danger"
+                              title="Delete tower"
+                              aria-label={`Delete ${tower.name}`}
+                              onClick={() => {
+                                setNotice("");
 
-                              setRecord({
-                                mode: "delete",
-                                tower,
-                              });
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                                setRecord({
+                                  mode: "delete",
+                                  tower,
+                                });
+                              }}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -453,9 +534,14 @@ export default function InfrastructurePage() {
                       <td colSpan={7}>
                         <div className="infra-state">
                           <Search size={24} />
-                          <strong>No towers found</strong>
+
+                          <strong>
+                            No towers found
+                          </strong>
+
                           <p>
-                            Try changing the search or filters.
+                            Try changing the search or
+                            filters.
                           </p>
 
                           <button
@@ -480,7 +566,7 @@ export default function InfrastructurePage() {
                   : (state.data.page - 1) *
                       state.data.pageSize +
                     1}
-                –
+                {"–"}
                 {state.data.items.length === 0
                   ? 0
                   : (state.data.page - 1) *
@@ -497,14 +583,27 @@ export default function InfrastructurePage() {
                     load({
                       ...query,
                       page: 1,
-                      pageSize: Number(event.target.value),
+                      pageSize: Number(
+                        event.target.value,
+                      ),
                     })
                   }
                 >
-                  <option value={5}>5 rows</option>
-                  <option value={10}>10 rows</option>
-                  <option value={20}>20 rows</option>
-                  <option value={50}>50 rows</option>
+                  <option value={5}>
+                    5 rows
+                  </option>
+
+                  <option value={10}>
+                    10 rows
+                  </option>
+
+                  <option value={20}>
+                    20 rows
+                  </option>
+
+                  <option value={50}>
+                    50 rows
+                  </option>
                 </select>
 
                 <button
@@ -531,7 +630,8 @@ export default function InfrastructurePage() {
                 <button
                   className="infra-button"
                   disabled={
-                    query.page >= state.data.totalPages
+                    query.page >=
+                    state.data.totalPages
                   }
                   onClick={() =>
                     load({
@@ -549,7 +649,7 @@ export default function InfrastructurePage() {
         )}
       </article>
 
-      {editor && (
+      {editor && canWrite && (
         <TowerFormDialog
           key={
             editor.mode === "edit"
@@ -567,22 +667,29 @@ export default function InfrastructurePage() {
         />
       )}
 
-      {record && (
-        <TowerRecordDialog
-          key={`${record.mode}-${record.tower.id}`}
-          mode={record.mode}
-          tower={record.tower}
-          onClose={() => setRecord(null)}
-          onEdit={() => openEditor(record.tower)}
-          onRequestDelete={() =>
-            setRecord({
-              mode: "delete",
-              tower: record.tower,
-            })
-          }
-          onDeleted={handleTowerDeleted}
-        />
-      )}
+      {record &&
+        (record.mode === "details" || canDelete) && (
+          <TowerRecordDialog
+            key={`${record.mode}-${record.tower.id}`}
+            mode={record.mode}
+            tower={record.tower}
+            onClose={() => setRecord(null)}
+            onEdit={() =>
+              openEditor(record.tower)
+            }
+            onRequestDelete={() => {
+              if (!canDelete) {
+                return;
+              }
+
+              setRecord({
+                mode: "delete",
+                tower: record.tower,
+              });
+            }}
+            onDeleted={handleTowerDeleted}
+          />
+        )}
     </section>
   );
 }

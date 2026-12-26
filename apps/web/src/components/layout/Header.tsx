@@ -6,7 +6,10 @@ import {
 } from "lucide-react";
 
 import { useLocation } from "react-router-dom";
+
 import { navigationGroups } from "./navigation";
+
+import AccountMenu from "./AccountMenu";
 
 interface HeaderProps {
   collapsed: boolean;
@@ -24,7 +27,9 @@ export default function Header({
   const location = useLocation();
 
   const activeGroup = navigationGroups.find((group) =>
-    group.items.some((item) => item.path === location.pathname),
+    group.items.some(
+      (item) => item.path === location.pathname,
+    ),
   );
 
   const activePage = activeGroup?.items.find(
@@ -37,7 +42,11 @@ export default function Header({
         <button
           className="icon-button desktop-toggle"
           onClick={onToggleSidebar}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={
+            collapsed
+              ? "Expand sidebar"
+              : "Collapse sidebar"
+          }
           aria-expanded={!collapsed}
           aria-controls="app-sidebar"
         >
@@ -61,28 +70,28 @@ export default function Header({
         <div className="header-divider" />
 
         <div className="breadcrumb">
-          <span>{activeGroup?.title ?? "Workspace"}</span>
+          <span>
+            {activeGroup?.title ?? "Workspace"}
+          </span>
+
           <ChevronRight size={15} />
-          <strong>{activePage?.label ?? "Overview"}</strong>
+
+          <strong>
+            {activePage?.label ?? "Overview"}
+          </strong>
         </div>
       </div>
 
       <div className="header-right">
         <div className="workspace-badge">
           <span className="workspace-dot" />
+
           Development
         </div>
 
         <div className="header-divider" />
 
-        <div className="profile">
-          <div className="profile-avatar">TN</div>
-
-          <div className="profile-info">
-            <strong>Local Operator</strong>
-            <small>NOC Workspace</small>
-          </div>
-        </div>
+        <AccountMenu />
       </div>
     </header>
   );

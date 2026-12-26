@@ -5,6 +5,8 @@ import type {
   CreateCellTowerRequest,
 } from "../types/cellTower";
 
+import { authenticatedFetch } from "./authSession";
+
 export interface CellTowerFilters {
   search?: string;
   region?: string;
@@ -34,7 +36,7 @@ export async function getCellTowers(
     params.set("status", filters.status);
   }
 
-  const response = await fetch(`/api/towers?${params}`, {
+  const response = await authenticatedFetch(`/api/towers?${params}`, {
     signal,
   });
 
@@ -66,7 +68,7 @@ async function saveCellTower(
   request: CreateCellTowerRequest,
   id?: string,
 ): Promise<CellTower> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     id ? `/api/towers/${encodeURIComponent(id)}` : "/api/towers",
     {
       method: id ? "PUT" : "POST",
@@ -118,7 +120,7 @@ export function updateCellTower(
   return saveCellTower(request, id);
 }
 export async function deleteCellTower(id: string): Promise<void> {
-  const response = await fetch(
+  const response = await authenticatedFetch(
     `/api/towers/${encodeURIComponent(id)}`,
     {
       method: "DELETE",

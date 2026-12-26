@@ -1,0 +1,248 @@
+.tn-login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 32px 20px;
+
+  color: #e7eef8;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      rgba(34, 211, 238, 0.09),
+      transparent 48%
+    ),
+    #0b111d;
+}
+
+.tn-login-content {
+  width: 100%;
+  max-width: 440px;
+}
+
+.tn-login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  margin-bottom: 32px;
+}
+
+.tn-login-logo {
+  width: 48px;
+  height: 48px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 13px;
+
+  color: #0b111d;
+  background: #22d3ee;
+}
+
+.tn-login-brand-name {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.tn-login-brand-name span {
+  color: #22d3ee;
+}
+
+.tn-login-card {
+  padding: 36px;
+
+  border: 1px solid #27364b;
+  border-radius: 18px;
+
+  background: #111b2b;
+
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+}
+
+.tn-login-heading {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.tn-login-shield {
+  width: 56px;
+  height: 56px;
+
+  margin: 0 auto 20px;
+
+  display: grid;
+  place-items: center;
+
+  color: #22d3ee;
+  background: rgba(34, 211, 238, 0.09);
+  border-radius: 16px;
+}
+
+.tn-login-heading h1 {
+  font-size: 27px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.tn-login-heading p {
+  font-size: 13px;
+  line-height: 1.6;
+
+  color: #94a3b8;
+  margin: 0;
+}
+
+.tn-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tn-login-field label {
+  display: block;
+
+  margin-bottom: 9px;
+
+  font-size: 13px;
+  font-weight: 500;
+
+  color: #c7d2e2;
+}
+
+.tn-login-input {
+  min-height: 48px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 0 14px;
+
+  border: 1px solid #304056;
+  border-radius: 9px;
+
+  color: #8494aa;
+
+  background: #0c1422;
+
+  transition: border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.tn-login-input:focus-within {
+  border-color: #22d3ee;
+
+  box-shadow: 0 0 0 3px
+    rgba(34, 211, 238, 0.1);
+}
+
+.tn-login-input input {
+  width: 100%;
+  min-width: 0;
+
+  border: 0;
+  outline: none;
+
+  background: transparent;
+  color: #e7eef8;
+
+  font: inherit;
+  font-size: 14px;
+}
+
+.tn-login-input input::placeholder {
+  color: #708096;
+}
+
+.tn-login-toggle {
+  display: grid;
+  place-items: center;
+
+  border: 0;
+  padding: 4px;
+
+  color: #94a3b8;
+  background: transparent;
+
+  cursor: pointer;
+}
+
+.tn-login-submit {
+  min-height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  margin-top: 5px;
+
+  border: 0;
+  border-radius: 9px;
+
+  color: #071420;
+  background: #22d3ee;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: background 0.2s;
+}
+
+.tn-login-submit:hover:not(:disabled) {
+  background: #67e8f9;
+}
+
+.tn-login-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.tn-login-submit:focus-visible,
+.tn-login-toggle:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 4px;
+}
+
+.tn-login-error {
+  padding: 12px 14px;
+
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 8px;
+
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tn-login-footer {
+  margin-top: 26px;
+
+  text-align: center;
+  color: #708096;
+
+  font-size: 11px;
+}
+
+@media (max-width: 480px) {
+  .tn-login-card {
+    padding: 24px;
+  }
+
+  .tn-login-heading h1 {
+    font-size: 23px;
+  }
+}
