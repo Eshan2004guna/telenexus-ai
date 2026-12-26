@@ -1,6 +1,12 @@
 import { Activity, X } from "lucide-react";
+
 import { NavLink } from "react-router-dom";
-import { navigationGroups } from "./navigation";
+
+import { useAuth } from "../../auth/AuthContext";
+
+import {
+  getVisibleNavigationGroups,
+} from "./navigation";
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -11,6 +17,13 @@ export default function Sidebar({
   mobileOpen,
   onClose,
 }: SidebarProps) {
+  const { user } = useAuth();
+
+  const visibleGroups =
+    getVisibleNavigationGroups(
+      user?.roles ?? [],
+    );
+
   return (
     <aside
       id="app-sidebar"
@@ -41,9 +54,15 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav className="sidebar-navigation" aria-label="Main navigation">
-        {navigationGroups.map((group) => (
-          <div className="nav-group" key={group.title}>
+      <nav
+        className="sidebar-navigation"
+        aria-label="Main navigation"
+      >
+        {visibleGroups.map((group) => (
+          <div
+            className="nav-group"
+            key={group.title}
+          >
             <h2 className="nav-group-title">
               {group.title}
             </h2>
@@ -62,7 +81,11 @@ export default function Sidebar({
                     `nav-item ${isActive ? "active" : ""}`
                   }
                 >
-                  <Icon size={19} strokeWidth={1.8} />
+                  <Icon
+                    size={19}
+                    strokeWidth={1.8}
+                  />
+
                   <span className="nav-label">
                     {item.label}
                   </span>
@@ -79,6 +102,7 @@ export default function Sidebar({
 
           <div className="environment-text">
             <strong>Simulation Mode</strong>
+
             <small>Local environment</small>
           </div>
         </div>

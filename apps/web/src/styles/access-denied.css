@@ -1,0 +1,90 @@
+.access-denied-page {
+  min-height: 65vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+}
+
+.access-denied-card {
+  width: 100%;
+  max-width: 480px;
+
+  padding: 42px 32px;
+
+  text-align: center;
+
+  background: #111b2b;
+
+  border: 1px solid #29394f;
+  border-radius: 16px;
+}
+
+.access-denied-icon {
+  width: 76px;
+  height: 76px;
+
+  display: grid;
+  place-items: center;
+
+  margin: 0 auto 24px;
+
+  background: rgba(248, 113, 113, 0.09);
+
+  border: 1px solid
+    rgba(248, 113, 113, 0.2);
+
+  border-radius: 20px;
+
+  color: #f87171;
+}
+
+.access-denied-card h1 {
+  margin: 0 0 16px;
+
+  color: #f1f5f9;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.access-denied-card p {
+  color: #94a3b8;
+
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.access-denied-description {
+  margin-top: 10px;
+}
+
+.access-denied-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  margin-top: 24px;
+  padding: 12px 20px;
+
+  border-radius: 8px;
+
+  text-decoration: none;
+
+  color: #071420;
+  background: #22d3ee;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.access-denied-button:hover {
+  background: #67e8f9;
+}
+
+.access-denied-button:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 4px;
+}

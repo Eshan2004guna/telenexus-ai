@@ -1,32 +1,267 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using TeleNexus.Infrastructure.Persistence;
+using Microsoft.IdentityModel.Tokens;
+using TeleNexus.Api.Auth;
+using TeleNexus.Api.Identity;
+using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
+using TeleNexus.Infrastructure.Identity;
+using TeleNexus.Infrastructure.Persistence;
 using TeleNexus.Infrastructure.Repositories;
 
-var builder = WebApplication.CreateBuilder(args);
+// Detect identity bootstrap mode.
+var seedIdentity = args.Contains(
+    "--seed-identity",
+    StringComparer.OrdinalIgnoreCase);
+
+var hostArgs = args
+    .Where(arg => !string.Equals(
+        arg,
+        "--seed-identity",
+        StringComparison.OrdinalIgnoreCase))
+    .ToArray();
+
+var builder = WebApplication.CreateBuilder(hostArgs);
+
+// =====================================================
+// 1. Controllers and OpenAPI
+// =====================================================
 
 builder.Services.AddControllers();
+
 builder.Services.AddOpenApi();
 
-var connectionString =
-    builder.Configuration.GetConnectionString("TeleNexus")
+// =====================================================
+// 2. PostgreSQL Database
+// =====================================================
+
+var connectionString = builder.Configuration
+    .GetConnectionString("TeleNexus")
     ?? throw new InvalidOperationException(
-        "Database connection string is missing.");
+        "TeleNexus database connection string is missing.");
 
-builder.Services.AddDbContext<TeleNexusDbContext>(options =>
-    options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<TeleNexusDbContext>(
+    options => options.UseNpgsql(connectionString));
 
-builder.Services.AddScoped<ICellTowerRepository,
+// =====================================================
+// 3. ASP.NET Core Identity
+// =====================================================
+
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+
+    // Password security configuration
+    options.Password.RequiredLength = 15;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = true;
+
+    // Account lockout configuration
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+
+    options.Lockout.DefaultLockoutTimeSpan =
+        TimeSpan.FromMinutes(5);
+})
+.AddRoles<IdentityRole<Guid>>()
+.AddEntityFrameworkStores<TeleNexusDbContext>()
+.AddSignInManager();
+
+// =====================================================
+// 4. Authentication Services
+// =====================================================
+
+var jwtSettings = JwtSettings.Load(
+    builder.Configuration);
+
+builder.Services.AddSingleton(jwtSettings);
+
+builder.Services.AddSingleton<JwtTokenService>();
+
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddScoped<RefreshTokenService>();
+
+builder.Services.AddScoped<SessionValidationService>();
+
+// =====================================================
+// 5. JWT Authentication
+// =====================================================
+
+builder.Services
+    .AddAuthentication(
+        JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+
+        options.IncludeErrorDetails = false;
+
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+
+                ValidIssuer = jwtSettings.Issuer,
+
+                ValidateAudience = true,
+
+                ValidAudience = jwtSettings.Audience,
+
+                ValidateIssuerSigningKey = true,
+
+                IssuerSigningKey =
+                    jwtSettings.SigningKey,
+
+                RequireSignedTokens = true,
+
+                RequireExpirationTime = true,
+
+                ValidateLifetime = true,
+
+                ValidAlgorithms = new[]
+                {
+                    SecurityAlgorithms.HmacSha256
+                },
+
+                ClockSkew = TimeSpan.FromSeconds(30),
+
+                NameClaimType = "name",
+
+                RoleClaimType = "role"
+            };
+
+        // Validate the database session after JWT validation.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sessionValidator =
+                    context.HttpContext.RequestServices
+                        .GetRequiredService<
+                            SessionValidationService>();
+
+                var isValid =
+                    await sessionValidator.IsValidAsync(
+                        context.Principal,
+                        context.HttpContext.RequestAborted);
+
+                if (!isValid)
+                {
+                    context.Fail(
+                        "Invalid authentication session.");
+                }
+            }
+        };
+    });
+
+// =====================================================
+// 6. Role-Based Access Control (RBAC)
+// =====================================================
+
+builder.Services.AddAuthorization(options =>
+{
+    // All five roles can view cell towers.
+    options.AddPolicy(
+        AuthorizationPolicyNames.TowersRead,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.NetworkEngineer,
+                RoleNames.OperationsManager,
+                RoleNames.Viewer));
+
+    // Administrators and engineers can create/update towers.
+    options.AddPolicy(
+        AuthorizationPolicyNames.TowersWrite,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NetworkEngineer));
+
+    // Only administrators can delete towers.
+    options.AddPolicy(
+        AuthorizationPolicyNames.TowersDelete,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator));
+});
+
+// =====================================================
+// 7. Application and Infrastructure Services
+// =====================================================
+
+builder.Services.AddScoped<
+    ICellTowerRepository,
     CellTowerRepository>();
 
 builder.Services.AddScoped<CellTowerService>();
+
+// =====================================================
+// 8. Build Application
+// =====================================================
+
 var app = builder.Build();
 
+// =====================================================
+// 9. Development Identity Bootstrap
+// =====================================================
+
+if (seedIdentity)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Identity bootstrap is restricted to Development.");
+    }
+
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var bootstrapAction =
+        app.Configuration["IdentityBootstrap:Action"];
+
+    if (bootstrapAction == "change-password")
+    {
+        await AdminPasswordChanger.ChangeAsync(
+            scope.ServiceProvider,
+            app.Configuration);
+    }
+    else if (bootstrapAction == "seed-rbac-test-users")
+    {
+        await RbacTestUserSeeder.SeedAsync(
+            scope.ServiceProvider,
+            app.Configuration);
+    }
+    else
+    {
+        await IdentitySeeder.SeedAsync(
+            scope.ServiceProvider,
+            app.Configuration);
+    }
+
+    return;
+}
+
+// =====================================================
+// 10. HTTP Middleware Pipeline
+// =====================================================
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapControllers();
 

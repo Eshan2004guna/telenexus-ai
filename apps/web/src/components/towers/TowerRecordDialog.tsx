@@ -8,7 +8,10 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
+import { useTowerPermissions } from "../../auth/useTowerPermissions";
+
 import { deleteCellTower } from "../../services/cellTowerService";
+
 import type { CellTower } from "../../types/cellTower";
 
 import "../../styles/tower-form.css";
@@ -30,10 +33,17 @@ export default function TowerRecordDialog({
   onRequestDelete,
   onDeleted,
 }: TowerRecordDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { canWrite, canDelete } =
+    useTowerPermissions();
 
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
+  const dialogRef =
+    useRef<HTMLDialogElement>(null);
+
+  const [deleting, setDeleting] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -50,7 +60,9 @@ export default function TowerRecordDialog({
   }, []);
 
   async function confirmDelete() {
-    if (deleting) return;
+    if (deleting || !canDelete) {
+      return;
+    }
 
     setDeleting(true);
     setError("");
@@ -70,12 +82,11 @@ export default function TowerRecordDialog({
     }
   }
 
-  const createdAt = new Date(tower.createdAt).toLocaleString(
-    "en-GB",
-    {
-      timeZone: "Asia/Colombo",
-    },
-  );
+  const createdAt = new Date(
+    tower.createdAt,
+  ).toLocaleString("en-GB", {
+    timeZone: "Asia/Colombo",
+  });
 
   return (
     <dialog
@@ -135,6 +146,7 @@ export default function TowerRecordDialog({
                 className={`tower-status ${tower.status.toLowerCase()}`}
               >
                 <span className="status-dot" />
+
                 {tower.status}
               </span>
             </div>
@@ -142,59 +154,74 @@ export default function TowerRecordDialog({
             <dl className="tower-details-grid">
               <div className="tower-detail-item">
                 <dt>Tower Code</dt>
+
                 <dd>{tower.towerCode}</dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Region</dt>
+
                 <dd>{tower.region}</dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Technology</dt>
+
                 <dd>{tower.technology}</dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Status</dt>
+
                 <dd>{tower.status}</dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Latitude</dt>
-                <dd>{tower.latitude.toFixed(6)}</dd>
+
+                <dd>
+                  {tower.latitude.toFixed(6)}
+                </dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Longitude</dt>
-                <dd>{tower.longitude.toFixed(6)}</dd>
+
+                <dd>
+                  {tower.longitude.toFixed(6)}
+                </dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Registered At (SLST)</dt>
+
                 <dd>{createdAt}</dd>
               </div>
 
               <div className="tower-detail-item">
                 <dt>Environment</dt>
+
                 <dd>Simulation</dd>
               </div>
 
               <div className="tower-detail-item full-width">
                 <dt>Record ID</dt>
+
                 <dd>{tower.id}</dd>
               </div>
             </dl>
           </div>
 
           <footer className="tower-dialog-footer">
-            <button
-              className="infra-button danger"
-              onClick={onRequestDelete}
-            >
-              <Trash2 size={16} />
-              Delete
-            </button>
+            {canDelete && (
+              <button
+                className="infra-button danger"
+                onClick={onRequestDelete}
+              >
+                <Trash2 size={16} />
+                Delete
+              </button>
+            )}
 
             <button
               className="infra-button"
@@ -203,21 +230,23 @@ export default function TowerRecordDialog({
               Close
             </button>
 
-            <button
-              className="infra-button primary"
-              onClick={onEdit}
-            >
-              <Pencil size={16} />
-              Edit Tower
-            </button>
+            {canWrite && (
+              <button
+                className="infra-button primary"
+                onClick={onEdit}
+              >
+                <Pencil size={16} />
+                Edit Tower
+              </button>
+            )}
           </footer>
         </>
       ) : (
         <>
           <div className="tower-delete-body">
             <p>
-              Are you sure you want to permanently delete this
-              cell tower?
+              Are you sure you want to permanently
+              delete this cell tower?
             </p>
 
             <div className="tower-delete-record">
@@ -225,6 +254,7 @@ export default function TowerRecordDialog({
 
               <div>
                 <strong>{tower.name}</strong>
+
                 <span>{tower.towerCode}</span>
               </div>
             </div>
@@ -234,8 +264,21 @@ export default function TowerRecordDialog({
             </p>
           </div>
 
+          {!canDelete && (
+            <div
+              className="tower-form-error"
+              role="alert"
+            >
+              You do not have permission to delete
+              cell towers.
+            </div>
+          )}
+
           {error && (
-            <div className="tower-form-error" role="alert">
+            <div
+              className="tower-form-error"
+              role="alert"
+            >
               {error}
             </div>
           )}
@@ -252,12 +295,16 @@ export default function TowerRecordDialog({
 
             <button
               className="infra-button danger-solid"
-              disabled={deleting}
-              onClick={() => void confirmDelete()}
+              disabled={deleting || !canDelete}
+              onClick={() =>
+                void confirmDelete()
+              }
             >
               <Trash2 size={16} />
 
-              {deleting ? "Deleting..." : "Delete Tower"}
+              {deleting
+                ? "Deleting..."
+                : "Delete Tower"}
             </button>
           </footer>
         </>
