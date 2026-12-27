@@ -21,6 +21,9 @@ public class TeleNexusDbContext
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<AuditLogEntry> AuditLogEntries =>
+        Set<AuditLogEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -142,6 +145,37 @@ public class TeleNexusDbContext
                 .WithMany()
                 .HasForeignKey(t => t.SessionId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AuditLogEntry>(entity =>
+        {
+            entity.ToTable("audit_log_entries");
+
+            entity.HasKey(entry => entry.Id);
+
+            entity.Property(entry => entry.OccurredAtUtc)
+                .IsRequired();
+
+            entity.Property(entry => entry.ActorUserId)
+                .IsRequired();
+
+            entity.Property(entry => entry.Action)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(entry => entry.TargetUserId)
+                .IsRequired();
+
+            entity.Property(entry => entry.TargetEmail)
+                .HasMaxLength(256);
+
+            entity.Property(entry => entry.Details)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.HasIndex(entry => entry.OccurredAtUtc);
+
+            entity.HasIndex(entry => entry.TargetUserId);
         });
     }
 }

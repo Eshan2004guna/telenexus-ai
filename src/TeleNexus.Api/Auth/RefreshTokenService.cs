@@ -229,15 +229,26 @@ public sealed class RefreshTokenService
         Guid sessionId,
         CancellationToken cancellationToken)
     {
-        var sessions = await _dbContext.AuthSessions
-            .FromSqlInterpolated(
-                $"""
-                SELECT *
-                FROM auth_sessions
-                WHERE "Id" = {sessionId}
-                FOR UPDATE
-                """)
-            .AsTracking()
+        IQueryable<AuthSession> sessionsQuery =
+            _dbContext.AuthSessions
+                .AsTracking()
+                .Where(session =>
+                    session.Id == sessionId);
+
+        if (_dbContext.Database.IsNpgsql())
+        {
+            sessionsQuery = _dbContext.AuthSessions
+                .FromSqlInterpolated(
+                    $"""
+                    SELECT *
+                    FROM auth_sessions
+                    WHERE "Id" = {sessionId}
+                    FOR UPDATE
+                    """)
+                .AsTracking();
+        }
+
+        var sessions = await sessionsQuery
             .ToListAsync(cancellationToken);
 
         return sessions.SingleOrDefault();

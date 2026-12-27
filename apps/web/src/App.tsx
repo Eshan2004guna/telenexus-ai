@@ -28,6 +28,7 @@ import NetworkMapPage from "./pages/NetworkMapPage";
 import ModulePage from "./pages/ModulePage";
 import LoginPage from "./pages/LoginPage";
 import AccessDeniedPage from "./pages/AccessDeniedPage";
+import UserManagementPage from "./pages/UserManagementPage";
 
 import "./App.css";
 
@@ -82,6 +83,9 @@ function renderPage(
 
     case "/map":
       return <NetworkMapPage />;
+
+    case "/users":
+      return <UserManagementPage />;
 
     default:
       return (

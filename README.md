@@ -94,6 +94,31 @@ TeleNexus AI is an independent engineering project and is not affiliated with an
 
 Installation and configuration instructions will be added after the initial working version is completed.
 
+## Production HTTPS/TLS and HSTS Requirements
+
+The production deployment must terminate TLS before requests reach
+the ASP.NET Core API:
+
+- Serve the API only through HTTPS with a valid, automatically
+  renewed certificate.
+- Redirect all HTTP requests to HTTPS at the load balancer,
+  ingress controller, reverse proxy, or equivalent edge.
+- Configure trusted proxy forwarded headers so the application
+  receives the original scheme and host.
+- Enable HSTS for HTTPS responses using a deployment-specific
+  `max-age`, include-subdomains policy where appropriate, and
+  preload only after confirming every subdomain supports HTTPS.
+- Never expose authentication, refresh-token, password-reset,
+  user-management, or bearer-token endpoints over plaintext HTTP.
+- Keep development-only authentication endpoints disabled outside
+  Development, as enforced by the API.
+
+The application does not replace edge TLS enforcement. In a
+production environment, configure the platform ingress or reverse
+proxy to redirect HTTP to HTTPS and emit the
+`Strict-Transport-Security` header. HSTS should not be enabled on
+localhost or on an environment that still serves HTTP.
+
 ## Project Status
 
 Currently in the initial development phase.
