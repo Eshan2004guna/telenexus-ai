@@ -5,12 +5,15 @@ using Microsoft.IdentityModel.Tokens;
 
 using TeleNexus.Api.Auth;
 using TeleNexus.Api.Identity;
+using TeleNexus.Api.NetworkMonitoring;
 
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
+using TeleNexus.Application.NetworkMonitoring;
 using TeleNexus.Application.Users;
 
 using TeleNexus.Infrastructure.Identity;
+using TeleNexus.Infrastructure.NetworkMonitoring;
 using TeleNexus.Infrastructure.Persistence;
 using TeleNexus.Infrastructure.Repositories;
 
@@ -222,6 +225,14 @@ builder.Services.AddAuthorization(options =>
             .RequireAuthenticatedUser()
             .RequireRole(
                 RoleNames.SystemAdministrator));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames
+            .NetworkMonitoringControl,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator));
 });
 
 // =====================================================
@@ -241,6 +252,35 @@ builder.Services.AddScoped<CellTowerService>();
 builder.Services.AddScoped<
     IUserDirectory,
     UserDirectory>();
+
+// Network Monitoring and Telemetry
+
+var networkMonitoringOptions =
+    builder.Configuration
+        .GetSection(
+            NetworkMonitoringOptions.SectionName)
+        .Get<NetworkMonitoringOptions>()
+    ?? new NetworkMonitoringOptions();
+
+builder.Services.AddSingleton(
+    networkMonitoringOptions);
+
+builder.Services.AddSingleton<
+    NetworkTelemetryGenerator>();
+
+builder.Services.AddScoped<
+    INetworkMonitoringRepository,
+    NetworkMonitoringRepository>();
+
+builder.Services.AddScoped<
+    INetworkMonitoringService,
+    NetworkMonitoringService>();
+
+builder.Services.AddSingleton<
+    NetworkSimulationCoordinator>();
+
+builder.Services.AddHostedService<
+    NetworkSimulationBackgroundService>();
 
 // =====================================================
 // 8. Build Application

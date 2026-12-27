@@ -24,6 +24,15 @@ public class TeleNexusDbContext
     public DbSet<AuditLogEntry> AuditLogEntries =>
         Set<AuditLogEntry>();
 
+    public DbSet<NetworkNode> NetworkNodes =>
+        Set<NetworkNode>();
+
+    public DbSet<NetworkLink> NetworkLinks =>
+        Set<NetworkLink>();
+
+    public DbSet<TowerTelemetry> TowerTelemetry =>
+        Set<TowerTelemetry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -176,6 +185,145 @@ public class TeleNexusDbContext
             entity.HasIndex(entry => entry.OccurredAtUtc);
 
             entity.HasIndex(entry => entry.TargetUserId);
+        });
+
+        modelBuilder.Entity<NetworkNode>(entity =>
+        {
+            entity.ToTable("network_nodes");
+
+            entity.HasKey(node => node.Id);
+
+            entity.HasIndex(node => node.Key)
+                .IsUnique();
+
+            entity.HasIndex(node => node.TowerId);
+
+            entity.Property(node => node.Key)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(node => node.Name)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(node => node.Region)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(node => node.Technology)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.Property(node => node.HealthState)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.Property(node => node.Latitude)
+                .HasPrecision(9, 6);
+
+            entity.Property(node => node.Longitude)
+                .HasPrecision(9, 6);
+
+            entity.HasOne<CellTower>()
+                .WithMany()
+                .HasForeignKey(node => node.TowerId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<NetworkLink>(entity =>
+        {
+            entity.ToTable("network_links");
+
+            entity.HasKey(link => link.Id);
+
+            entity.HasIndex(link => link.Key)
+                .IsUnique();
+
+            entity.HasIndex(link => link.SourceNodeId);
+
+            entity.HasIndex(link => link.TargetNodeId);
+
+            entity.Property(link => link.Key)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(link => link.Name)
+                .IsRequired()
+                .HasMaxLength(300);
+
+            entity.Property(link => link.CapacityMbps)
+                .HasPrecision(12, 2);
+
+            entity.Property(link => link.UtilizationPercent)
+                .HasPrecision(5, 2);
+
+            entity.Property(link => link.HealthState)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.HasOne<NetworkNode>()
+                .WithMany()
+                .HasForeignKey(link => link.SourceNodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<NetworkNode>()
+                .WithMany()
+                .HasForeignKey(link => link.TargetNodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TowerTelemetry>(entity =>
+        {
+            entity.ToTable("tower_telemetry");
+
+            entity.HasKey(item => item.Id);
+
+            entity.HasIndex(item => new
+            {
+                item.TowerId,
+                item.TimestampUtc
+            });
+
+            entity.Property(item => item.LatencyMs)
+                .HasPrecision(10, 2);
+
+            entity.Property(item =>
+                    item.PacketLossPercent)
+                .HasPrecision(5, 2);
+
+            entity.Property(item =>
+                    item.DownloadMbps)
+                .HasPrecision(12, 2);
+
+            entity.Property(item =>
+                    item.UploadMbps)
+                .HasPrecision(12, 2);
+
+            entity.Property(item => item.RsrpDbm)
+                .HasPrecision(6, 2);
+
+            entity.Property(item => item.RsrqDb)
+                .HasPrecision(6, 2);
+
+            entity.Property(item => item.SinrDb)
+                .HasPrecision(6, 2);
+
+            entity.Property(item =>
+                    item.NetworkUtilizationPercent)
+                .HasPrecision(5, 2);
+
+            entity.Property(item =>
+                    item.AvailabilityPercent)
+                .HasPrecision(5, 2);
+
+            entity.Property(item => item.HealthState)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.HasOne<CellTower>()
+                .WithMany()
+                .HasForeignKey(item => item.TowerId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

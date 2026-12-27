@@ -12,8 +12,8 @@ using Xunit;
 
 namespace TeleNexus.Api.IntegrationTests;
 
+[Collection("UserManagement")]
 public sealed class UserManagementApiTests
-    : IClassFixture<UserManagementFactory>
 {
     private readonly UserManagementFactory _factory;
 

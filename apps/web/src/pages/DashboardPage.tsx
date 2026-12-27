@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   RadioTower,
@@ -9,7 +13,15 @@ import {
 } from "lucide-react";
 
 import { getAllCellTowers } from "../services/cellTowerService";
+import {
+  getCurrentNetworkMetrics,
+  getNetworkHealth,
+} from "../services/networkMonitoringService";
 import type { CellTower } from "../types/cellTower";
+import type {
+  CurrentNetworkMetrics,
+  NetworkHealthSummary,
+} from "../types/networkMonitoring";
 
 import "../styles/dashboard.css";
 
@@ -18,12 +30,29 @@ type DashboardState =
   | { status: "error"; message: string }
   | { status: "ready"; towers: CellTower[] };
 
+type TelemetryState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      current: CurrentNetworkMetrics;
+      health: NetworkHealthSummary;
+    };
+
 export default function DashboardPage() {
   const [state, setState] = useState<DashboardState>({
     status: "loading",
   });
 
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const [telemetryState, setTelemetryState] =
+    useState<TelemetryState>({
+      status: "loading",
+    });
+
+  const telemetryInFlightRef =
+    useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +76,65 @@ export default function DashboardPage() {
       });
 
     return () => controller.abort();
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadTelemetry() {
+      if (
+        telemetryInFlightRef.current ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
+
+      telemetryInFlightRef.current = true;
+
+      try {
+        const [current, health] =
+          await Promise.all([
+            getCurrentNetworkMetrics(
+              controller.signal,
+            ),
+            getNetworkHealth(
+              controller.signal,
+            ),
+          ]);
+
+        if (!controller.signal.aborted) {
+          setTelemetryState({
+            status: "ready",
+            current,
+            health,
+          });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setTelemetryState({
+            status: "error",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Unable to load telemetry.",
+          });
+        }
+      } finally {
+        telemetryInFlightRef.current = false;
+      }
+    }
+
+    void loadTelemetry();
+
+    const interval = window.setInterval(
+      () => void loadTelemetry(),
+      30_000,
+    );
+
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
   }, [refreshKey]);
 
   function refresh() {
@@ -170,6 +258,52 @@ export default function DashboardPage() {
       };
     });
 
+  const telemetry =
+    telemetryState.status === "ready"
+      ? telemetryState
+      : null;
+
+  const latestTelemetry = telemetry?.current.towers ?? [];
+
+  const averageLatency =
+    latestTelemetry.length === 0
+      ? 0
+      : latestTelemetry.reduce(
+          (sum, item) =>
+            sum + item.latencyMs,
+          0,
+        ) / latestTelemetry.length;
+
+  const averagePacketLoss =
+    latestTelemetry.length === 0
+      ? 0
+      : latestTelemetry.reduce(
+          (sum, item) =>
+            sum +
+            item.packetLossPercent,
+          0,
+        ) / latestTelemetry.length;
+
+  const averageUtilization =
+    latestTelemetry.length === 0
+      ? 0
+      : latestTelemetry.reduce(
+          (sum, item) =>
+            sum +
+            item.networkUtilizationPercent,
+          0,
+        ) / latestTelemetry.length;
+
+  const averageAvailability =
+    latestTelemetry.length === 0
+      ? 0
+      : latestTelemetry.reduce(
+          (sum, item) =>
+            sum +
+            item.availabilityPercent,
+          0,
+        ) / latestTelemetry.length;
+
   return (
     <section className="dashboard-page">
       <div className="dashboard-heading">
@@ -224,6 +358,60 @@ export default function DashboardPage() {
                     >
                       <Icon size={22} />
                     </div>
+
+                    {telemetry && (
+                      <article className="dashboard-panel">
+                        <h2>Latest Simulated Telemetry</h2>
+                        <p className="panel-description">
+                          Current synthetic KPI averages across
+                          recorded towers
+                        </p>
+
+                        <div className="dashboard-telemetry-grid">
+                          <div>
+                            <span>Latency</span>
+                            <strong>
+                              {averageLatency.toFixed(2)} ms
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Packet loss</span>
+                            <strong>
+                              {averagePacketLoss.toFixed(2)} %
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Utilization</span>
+                            <strong>
+                              {averageUtilization.toFixed(2)} %
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Availability</span>
+                            <strong>
+                              {averageAvailability.toFixed(2)} %
+                            </strong>
+                          </div>
+                        </div>
+
+                        <p className="dashboard-simulated-note">
+                          Simulated telemetry only — not a real
+                          telecom operator network.
+                        </p>
+                      </article>
+                    )}
+
+                    {telemetryState.status === "error" && (
+                      <div
+                        className="dashboard-state dashboard-error"
+                        role="alert"
+                      >
+                        <p>{telemetryState.message}</p>
+                      </div>
+                    )}
                   </div>
 
                   <strong
