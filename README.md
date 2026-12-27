@@ -122,3 +122,72 @@ localhost or on an environment that still serves HTTP.
 ## Project Status
 
 Currently in the initial development phase.
+
+## Phase 07 - Intelligent Network Monitoring & Telemetry
+
+The network-monitoring module generates clearly labeled synthetic
+telecommunications telemetry and simulated backhaul topology. It
+does not represent a real telecom operator's network.
+
+### Configurable simulation
+
+The `NetworkMonitoring` configuration section controls:
+
+- `Enabled`: initial simulator state.
+- `AllowProductionControl`: permits production control endpoints.
+- `IntervalSeconds`: background generation interval.
+- `Seed`: deterministic synthetic-data seed.
+- `MaxTowersPerRun`: maximum towers processed per run.
+- `MaxTelemetryRowsPerRun`: maximum telemetry rows per run.
+- `RetentionDays`: telemetry retention window.
+
+Development enables the simulator by default. Production keeps the
+simulator disabled unless `AllowProductionControl` is explicitly
+enabled.
+
+### Configurable health thresholds
+
+The `NetworkMonitoring.HealthThresholds` section controls:
+
+- `DegradedLatencyMs`: degraded latency threshold.
+- `DegradedPacketLossPercent`: degraded packet-loss threshold.
+- `DegradedNetworkUtilizationPercent`: degraded utilization threshold.
+- `DegradedRsrpDbm`: degraded RSRP threshold.
+- `DegradedAvailabilityPercent`: degraded availability threshold.
+- `OfflinePacketLossPercent`: offline packet-loss threshold.
+- `OfflineAvailabilityPercent`: offline availability threshold.
+- `LinkDegradedUtilizationPercent`: degraded simulated-link threshold.
+- `LinkOfflineUtilizationPercent`: offline simulated-link threshold.
+
+### Network monitoring APIs
+
+All read endpoints require an authenticated role accepted by the
+existing tower-read policy. Simulation controls require
+`SystemAdministrator`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/network-monitoring/current` | Latest synthetic KPI for each tower |
+| GET | `/api/network-monitoring/towers/{towerId}/history` | Bounded tower telemetry history |
+| GET | `/api/network-monitoring/topology` | Simulated nodes and backhaul links |
+| GET | `/api/network-monitoring/regions` | Regional KPI summaries |
+| GET | `/api/network-monitoring/health` | Network health summary |
+| GET | `/api/network-monitoring/simulation` | Simulation status |
+| POST | `/api/network-monitoring/simulation/start` | Start simulation |
+| POST | `/api/network-monitoring/simulation/stop` | Stop simulation |
+| POST | `/api/network-monitoring/simulation/run` | Generate one bounded run |
+
+History queries accept `page`, `pageSize`, `fromUtc`, and `toUtc`.
+Telemetry is generated in UTC and retained according to
+`RetentionDays`.
+
+### Database migration
+
+The `AddNetworkMonitoringFoundation` migration creates:
+
+- `network_nodes`
+- `network_links`
+- `tower_telemetry`
+
+It also adds tower/time indexes and foreign keys. Apply it only after
+review and explicit database-migration approval.

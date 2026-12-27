@@ -11,18 +11,30 @@ import {
 import TowerMap from "../components/map/TowerMap";
 
 import { getAllCellTowers } from "../services/cellTowerService";
+import {
+  getCurrentNetworkMetrics,
+} from "../services/networkMonitoringService";
 
 import type {
   CellTower,
   CellTowerStatus,
 } from "../types/cellTower";
 
+import type {
+  TowerTelemetry,
+} from "../types/networkMonitoring";
+
 import "../styles/network-map.css";
 
 type MapState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; towers: CellTower[] };
+  | {
+      status: "ready";
+      towers: CellTower[];
+      telemetryByTowerId:
+        Map<string, TowerTelemetry>;
+    };
 
 const emptyTowers: CellTower[] = [];
 
@@ -52,10 +64,27 @@ export default function NetworkMapPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getAllCellTowers(controller.signal)
-      .then((towers) => {
+    Promise.all([
+      getAllCellTowers(controller.signal),
+      getCurrentNetworkMetrics(
+        controller.signal,
+      ),
+    ])
+      .then(([towers, metrics]) => {
         if (!controller.signal.aborted) {
-          setState({ status: "ready", towers });
+          setState({
+            status: "ready",
+            towers,
+            telemetryByTowerId:
+              new Map(
+                metrics.towers.map(
+                  (item) => [
+                    item.towerId,
+                    item,
+                  ],
+                ),
+              ),
+          });
         }
       })
       .catch((error) => {
@@ -75,7 +104,22 @@ export default function NetworkMapPage() {
 
   const towers =
     state.status === "ready"
-      ? state.towers
+      ? state.towers.map((tower) => {
+          const telemetry =
+            state.telemetryByTowerId.get(
+              tower.id,
+            );
+
+          if (!telemetry) {
+            return tower;
+          }
+
+          return {
+            ...tower,
+            status:
+              telemetry.healthState,
+          };
+        })
       : emptyTowers;
 
   const regions = useMemo(
@@ -103,6 +147,14 @@ export default function NetworkMapPage() {
     visibleTowers.find(
       (tower) => tower.id === selectedId,
     ) ?? null;
+
+  const selectedTelemetry =
+    state.status === "ready" &&
+    selectedTower
+      ? state.telemetryByTowerId.get(
+          selectedTower.id,
+        ) ?? null
+      : null;
 
   function refresh() {
     setState({ status: "loading" });
@@ -299,7 +351,48 @@ export default function NetworkMapPage() {
                           {selectedTower.longitude.toFixed(6)}
                         </dd>
                       </div>
+
+                      {selectedTelemetry && (
+                        <>
+                          <div>
+                            <dt>Latency</dt>
+                            <dd>
+                              {selectedTelemetry.latencyMs.toFixed(
+                                2,
+                              )}
+                              ms
+                            </dd>
+                          </div>
+
+                          <div>
+                            <dt>Utilization</dt>
+                            <dd>
+                              {selectedTelemetry.networkUtilizationPercent.toFixed(
+                                2,
+                              )}
+                              %
+                            </dd>
+                          </div>
+
+                          <div>
+                            <dt>Availability</dt>
+                            <dd>
+                              {selectedTelemetry.availabilityPercent.toFixed(
+                                2,
+                              )}
+                              %
+                            </dd>
+                          </div>
+                        </>
+                      )}
                     </dl>
+
+                    {selectedTelemetry && (
+                      <p className="map-simulated-note">
+                        Simulated recorded health and
+                        telemetry.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="map-selection-empty">

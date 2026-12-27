@@ -29,6 +29,7 @@ import ModulePage from "./pages/ModulePage";
 import LoginPage from "./pages/LoginPage";
 import AccessDeniedPage from "./pages/AccessDeniedPage";
 import UserManagementPage from "./pages/UserManagementPage";
+import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
 
 import "./App.css";
 
@@ -86,6 +87,9 @@ function renderPage(
 
     case "/users":
       return <UserManagementPage />;
+
+    case "/topology":
+      return <NetworkMonitoringPage />;
 
     default:
       return (

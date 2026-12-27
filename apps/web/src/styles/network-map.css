@@ -242,6 +242,12 @@
   font-size: 13px;
 }
 
+.map-simulated-note {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
 /* Leaflet tooltips */
 .tower-map-canvas .leaflet-tooltip {
   background: var(--bg-surface);

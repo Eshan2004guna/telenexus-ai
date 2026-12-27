@@ -1,0 +1,500 @@
+.network-monitoring-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.monitoring-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.monitoring-heading .page-heading {
+  margin: 0;
+}
+
+.monitoring-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.monitoring-state h2,
+.monitoring-state p {
+  margin: 0;
+}
+
+.monitoring-simulation-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--primary-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.monitoring-simulation-banner > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.monitoring-simulation-banner span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.simulation-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.simulation-status > span {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.simulation-status > span.active {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+}
+
+.simulation-status > span.inactive {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.monitoring-control-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.monitoring-control-panel h2,
+.monitoring-control-panel p {
+  margin: 0;
+}
+
+.monitoring-control-panel p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.monitoring-control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.monitoring-error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.monitoring-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.monitoring-kpi {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.monitoring-kpi svg {
+  grid-row: 1 / 3;
+  color: var(--primary);
+}
+
+.monitoring-kpi span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.monitoring-kpi strong {
+  font-size: 24px;
+}
+
+.monitoring-panel {
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.monitoring-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitoring-panel-header h2,
+.monitoring-panel-header p {
+  margin: 0;
+}
+
+.monitoring-panel-header p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.monitoring-panel-header select {
+  min-width: 160px;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.monitoring-filter-row {
+  display: flex;
+  gap: 8px;
+}
+
+.topology-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 560px;
+}
+
+.topology-graph {
+  position: relative;
+  min-width: 0;
+  background: var(--bg-primary);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.topology-graph svg {
+  width: 100%;
+  height: 560px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.topology-graph svg:active {
+  cursor: grabbing;
+}
+
+.topology-background {
+  fill: var(--bg-primary);
+}
+
+.topology-link {
+  stroke-width: 4;
+  stroke: var(--text-secondary);
+  opacity: 0.65;
+}
+
+.topology-link.operational {
+  stroke: var(--success);
+}
+
+.topology-link.degraded {
+  stroke: var(--warning);
+}
+
+.topology-link.offline {
+  stroke: var(--danger);
+}
+
+.topology-link-label {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg-primary);
+  stroke-width: 4px;
+}
+
+.topology-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.topology-node circle {
+  stroke: #ffffff;
+  stroke-width: 2;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+}
+
+.topology-node.selected circle {
+  stroke: var(--primary);
+  stroke-width: 4;
+}
+
+.topology-node text {
+  fill: var(--text-primary);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--bg-primary);
+  stroke-width: 5px;
+}
+
+.topology-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 8px;
+  background: rgba(8, 15, 28, 0.85);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+}
+
+.topology-details {
+  padding: 20px;
+}
+
+.topology-details h3 {
+  margin: 0 0 10px;
+}
+
+.topology-details dl {
+  margin: 20px 0 0;
+}
+
+.topology-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.topology-details dt {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.topology-details dd {
+  margin: 0;
+  font-size: 12px;
+  text-align: right;
+}
+
+.health-badge {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.health-badge.operational {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+}
+
+.health-badge.degraded {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
+}
+
+.health-badge.offline {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.health-badge.unknown {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.monitoring-current-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitoring-current-kpis span {
+  padding: 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.monitoring-current-kpis strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-primary);
+}
+
+.monitoring-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+
+.monitoring-chart {
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.monitoring-chart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.monitoring-chart-heading h3,
+.monitoring-chart-heading p {
+  margin: 0;
+}
+
+.monitoring-chart-heading p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.monitoring-chart-heading strong {
+  color: var(--primary);
+}
+
+.monitoring-chart svg {
+  width: 100%;
+  min-height: 180px;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.chart-axis {
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.chart-point {
+  fill: var(--primary);
+  stroke: var(--bg-primary);
+  stroke-width: 2;
+}
+
+.monitoring-chart-empty {
+  min-height: 160px;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.monitoring-table-scroll {
+  overflow-x: auto;
+}
+
+.monitoring-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.monitoring-table th {
+  padding: 14px 16px;
+  background: var(--bg-sidebar);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.monitoring-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .monitoring-kpi-grid,
+  .monitoring-current-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topology-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .topology-graph {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 700px) {
+  .monitoring-heading,
+  .monitoring-control-panel,
+  .monitoring-panel-header,
+  .monitoring-simulation-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .monitoring-kpi-grid,
+  .monitoring-current-kpis,
+  .monitoring-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .monitoring-filter-row {
+    flex-direction: column;
+  }
+
+  .topology-graph svg {
+    height: 430px;
+  }
+}

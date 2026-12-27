@@ -13,4 +13,7 @@ public static class AuthorizationPolicyNames
 
     public const string UsersRead =
         "Users.Read";
+
+    public const string NetworkMonitoringControl =
+        "NetworkMonitoring.Control";
 }
