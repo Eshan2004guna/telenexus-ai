@@ -5,4 +5,7 @@
     <Project Path="src/TeleNexus.Domain/TeleNexus.Domain.csproj" />
     <Project Path="src/TeleNexus.Infrastructure/TeleNexus.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TeleNexus.Api.IntegrationTests/TeleNexus.Api.IntegrationTests.csproj" />
+  </Folder>
 </Solution>

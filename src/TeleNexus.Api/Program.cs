@@ -2,15 +2,20 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+
 using TeleNexus.Api.Auth;
 using TeleNexus.Api.Identity;
+
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
+using TeleNexus.Application.Users;
+
 using TeleNexus.Infrastructure.Identity;
 using TeleNexus.Infrastructure.Persistence;
 using TeleNexus.Infrastructure.Repositories;
 
 // Detect identity bootstrap mode.
+
 var seedIdentity = args.Contains(
     "--seed-identity",
     StringComparer.OrdinalIgnoreCase);
@@ -53,14 +58,21 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     options.User.RequireUniqueEmail = true;
 
     // Password security configuration
+
     options.Password.RequiredLength = 15;
+
     options.Password.RequireDigit = true;
+
     options.Password.RequireUppercase = true;
+
     options.Password.RequireLowercase = true;
+
     options.Password.RequireNonAlphanumeric = true;
 
     // Account lockout configuration
+
     options.Lockout.AllowedForNewUsers = true;
+
     options.Lockout.MaxFailedAccessAttempts = 5;
 
     options.Lockout.DefaultLockoutTimeSpan =
@@ -68,7 +80,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 })
 .AddRoles<IdentityRole<Guid>>()
 .AddEntityFrameworkStores<TeleNexusDbContext>()
-.AddSignInManager();
+.AddSignInManager()
+.AddDefaultTokenProviders();
 
 // =====================================================
 // 4. Authentication Services
@@ -127,14 +140,17 @@ builder.Services
                     SecurityAlgorithms.HmacSha256
                 },
 
-                ClockSkew = TimeSpan.FromSeconds(30),
+                ClockSkew =
+                    TimeSpan.FromSeconds(30),
 
                 NameClaimType = "name",
 
                 RoleClaimType = "role"
             };
 
-        // Validate the database session after JWT validation.
+        // Validate the database session
+        // after JWT validation.
+
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
@@ -165,6 +181,7 @@ builder.Services
 builder.Services.AddAuthorization(options =>
 {
     // All five roles can view cell towers.
+
     options.AddPolicy(
         AuthorizationPolicyNames.TowersRead,
         policy => policy
@@ -176,7 +193,9 @@ builder.Services.AddAuthorization(options =>
                 RoleNames.OperationsManager,
                 RoleNames.Viewer));
 
-    // Administrators and engineers can create/update towers.
+    // Administrators and engineers
+    // can create and update towers.
+
     options.AddPolicy(
         AuthorizationPolicyNames.TowersWrite,
         policy => policy
@@ -186,8 +205,19 @@ builder.Services.AddAuthorization(options =>
                 RoleNames.NetworkEngineer));
 
     // Only administrators can delete towers.
+
     options.AddPolicy(
         AuthorizationPolicyNames.TowersDelete,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator));
+
+    // Only system administrators
+    // can access the user directory.
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.UsersRead,
         policy => policy
             .RequireAuthenticatedUser()
             .RequireRole(
@@ -198,11 +228,19 @@ builder.Services.AddAuthorization(options =>
 // 7. Application and Infrastructure Services
 // =====================================================
 
+// Cell Tower Management
+
 builder.Services.AddScoped<
     ICellTowerRepository,
     CellTowerRepository>();
 
 builder.Services.AddScoped<CellTowerService>();
+
+// User Directory Management
+
+builder.Services.AddScoped<
+    IUserDirectory,
+    UserDirectory>();
 
 // =====================================================
 // 8. Build Application
@@ -234,7 +272,8 @@ if (seedIdentity)
             scope.ServiceProvider,
             app.Configuration);
     }
-    else if (bootstrapAction == "seed-rbac-test-users")
+    else if (
+        bootstrapAction == "seed-rbac-test-users")
     {
         await RbacTestUserSeeder.SeedAsync(
             scope.ServiceProvider,
@@ -266,3 +305,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;
