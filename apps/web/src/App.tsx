@@ -32,6 +32,7 @@ import UserManagementPage from "./pages/UserManagementPage";
 import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
 import IncidentsPage from "./pages/IncidentsPage";
 import WorkOrdersPage from "./pages/WorkOrdersPage";
+import NetworkIntelligencePage from "./pages/NetworkIntelligencePage";
 
 import "./App.css";
 
@@ -98,6 +99,8 @@ function renderPage(
 
     case "/work-orders":
       return <WorkOrdersPage />;
+    case "/intelligence":
+      return <NetworkIntelligencePage />;
 
     default:
       return (

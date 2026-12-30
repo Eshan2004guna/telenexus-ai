@@ -11,6 +11,7 @@ using TeleNexus.Api.NetworkMonitoring;
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
 using TeleNexus.Application.Incidents;
+using TeleNexus.Application.Intelligence;
 using TeleNexus.Application.NetworkMonitoring;
 using TeleNexus.Application.Users;
 
@@ -355,6 +356,9 @@ var incidentManagementOptions =
 
 builder.Services.AddSingleton(
     incidentManagementOptions);
+
+builder.Services.AddSingleton<NetworkIntelligenceEngine>();
+builder.Services.AddScoped<NetworkIntelligenceService>();
 
 builder.Services.AddScoped<
     IIncidentManagementRepository,
