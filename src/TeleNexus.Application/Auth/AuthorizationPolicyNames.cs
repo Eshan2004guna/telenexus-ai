@@ -16,4 +16,22 @@ public static class AuthorizationPolicyNames
 
     public const string NetworkMonitoringControl =
         "NetworkMonitoring.Control";
+
+    public const string IncidentsRead =
+        "Incidents.Read";
+
+    public const string IncidentsWrite =
+        "Incidents.Write";
+
+    public const string IncidentManagementControl =
+        "IncidentManagement.Control";
+
+    public const string WorkOrdersRead =
+        "WorkOrders.Read";
+
+    public const string WorkOrdersManage =
+        "WorkOrders.Manage";
+
+    public const string WorkOrdersUpdate =
+        "WorkOrders.Update";
 }
