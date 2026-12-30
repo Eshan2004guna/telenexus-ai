@@ -9,10 +9,15 @@ import {
   CircleCheck,
   TriangleAlert,
   CircleX,
+  ClipboardList,
   RefreshCw,
 } from "lucide-react";
 
 import { getAllCellTowers } from "../services/cellTowerService";
+import {
+  getIncidentDashboard,
+  getWorkOrderDashboard,
+} from "../services/incidentService";
 import {
   getCurrentNetworkMetrics,
   getNetworkHealth,
@@ -22,6 +27,11 @@ import type {
   CurrentNetworkMetrics,
   NetworkHealthSummary,
 } from "../types/networkMonitoring";
+
+import type {
+  IncidentDashboardSummary,
+  WorkOrderDashboardSummary,
+} from "../types/incidentManagement";
 
 import "../styles/dashboard.css";
 
@@ -39,6 +49,17 @@ type TelemetryState =
       health: NetworkHealthSummary;
     };
 
+type OperationsState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      incidents:
+        IncidentDashboardSummary;
+      workOrders:
+        WorkOrderDashboardSummary;
+    };
+
 export default function DashboardPage() {
   const [state, setState] = useState<DashboardState>({
     status: "loading",
@@ -52,6 +73,14 @@ export default function DashboardPage() {
     });
 
   const telemetryInFlightRef =
+    useRef(false);
+
+  const [operationsState, setOperationsState] =
+    useState<OperationsState>({
+      status: "loading",
+    });
+
+  const operationsInFlightRef =
     useRef(false);
 
   useEffect(() => {
@@ -76,6 +105,67 @@ export default function DashboardPage() {
       });
 
     return () => controller.abort();
+  }, [refreshKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadOperations() {
+      if (
+        operationsInFlightRef.current ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
+
+      operationsInFlightRef.current = true;
+
+      try {
+        const [incidents, workOrders] =
+          await Promise.all([
+            getIncidentDashboard(
+              controller.signal,
+            ),
+            getWorkOrderDashboard(
+              controller.signal,
+            ),
+          ]);
+
+        if (!controller.signal.aborted) {
+          setOperationsState({
+            status: "ready",
+            incidents,
+            workOrders,
+          });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setOperationsState({
+            status: "error",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Unable to load incident operations.",
+          });
+        }
+      } finally {
+        operationsInFlightRef.current = false;
+      }
+    }
+
+    queueMicrotask(() =>
+      void loadOperations(),
+    );
+
+    const interval = window.setInterval(
+      () => void loadOperations(),
+      30_000,
+    );
+
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
   }, [refreshKey]);
 
   useEffect(() => {
@@ -233,6 +323,34 @@ export default function DashboardPage() {
       icon: CircleX,
       color: "var(--danger)",
       description: "Unavailable network sites",
+    },
+    {
+      label: "Active Incidents",
+      value:
+        operationsState.status === "ready"
+          ? operationsState.incidents
+              .activeIncidentCount
+          : "-",
+      icon: TriangleAlert,
+      color: "var(--warning)",
+      description:
+        "Open incident lifecycle records",
+    },
+    {
+      label: "Pending Work Orders",
+      value:
+        operationsState.status === "ready"
+          ? operationsState.workOrders
+              .openCount +
+            operationsState.workOrders
+              .assignedCount +
+            operationsState.workOrders
+              .inProgressCount
+          : "-",
+      icon: ClipboardList,
+      color: "var(--primary)",
+      description:
+        "Active remediation assignments",
     },
   ];
 
@@ -426,6 +544,15 @@ export default function DashboardPage() {
               );
             })}
           </div>
+
+          {operationsState.status === "error" && (
+            <div
+              className="dashboard-state dashboard-error"
+              role="alert"
+            >
+              <p>{operationsState.message}</p>
+            </div>
+          )}
 
           <div className="dashboard-panels">
             <article className="dashboard-panel">

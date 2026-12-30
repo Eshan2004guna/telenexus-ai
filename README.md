@@ -191,3 +191,98 @@ The `AddNetworkMonitoringFoundation` migration creates:
 
 It also adds tower/time indexes and foreign keys. Apply it only after
 review and explicit database-migration approval.
+
+## Phase 08 - Enterprise Incident and Work Order Management
+
+The incident-management module uses existing cell towers and
+telemetry to create clearly labeled simulated incident records.
+Manual incident creation remains available to authorized operations
+roles.
+
+### Incident lifecycle
+
+Incident status transitions are validated:
+
+```text
+Open -> Acknowledged -> Investigating -> Resolved -> Closed
+```
+
+Automatic incident generation uses configurable severity thresholds
+and recovery hysteresis. Open incidents are de-duplicated per tower,
+and alert cooldown prevents immediate duplicate generation after
+resolution. Synthetic telemetry never resolves or changes manually
+created incidents, and repeated or out-of-order samples are ignored.
+
+### Work-order lifecycle
+
+Work-order status transitions are validated:
+
+```text
+Open -> Assigned -> InProgress -> Completed -> Closed
+```
+
+Open, Assigned, and InProgress work orders may be Cancelled.
+Network engineers may update only work orders assigned to them.
+Administrators, NOC operators, and operations managers may manage
+all work orders.
+
+### Configurable incident thresholds
+
+The `IncidentManagement` configuration section controls:
+
+- `Enabled`: automatic generation state.
+- `AllowProductionControl`: permits production control endpoints.
+- `IntervalSeconds`: background generation interval.
+- `RecoveryHysteresisMinutes`: recovery duration before resolution.
+- `AlertCooldownMinutes`: duplicate-alert cooldown.
+- Critical, High, and Medium latency, packet-loss, utilization,
+  and availability thresholds.
+
+Development enables automatic generation by default. Production
+keeps it disabled unless explicitly configured.
+
+### Incident and work-order APIs
+
+Incident reads and work-order reads use the existing authenticated
+role policy. Incident mutations require an operations role.
+Work-order management requires administrator, NOC operator, or
+operations-manager role. Work-order status updates also allow an
+assigned network engineer.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/incidents` | Paginated incident directory |
+| GET | `/api/incidents/{id}` | Incident details and status history |
+| POST | `/api/incidents` | Create a manual incident |
+| POST | `/api/incidents/{id}/acknowledge` | Acknowledge an incident |
+| PUT | `/api/incidents/{id}/status` | Validate and change incident status |
+| POST | `/api/incidents/generate` | Generate incidents from current telemetry |
+| GET | `/api/incidents/dashboard` | Active incident and MTTR summary |
+| GET | `/api/work-orders` | Paginated work-order directory |
+| GET | `/api/work-orders/engineers` | Active engineer assignment options (work-order managers only) |
+| GET | `/api/work-orders/{id}` | Work-order details, history and notes |
+| POST | `/api/work-orders` | Create a work order |
+| PUT | `/api/work-orders/{id}/assignment` | Assign a network engineer |
+| PUT | `/api/work-orders/{id}/status` | Validate and change work-order status |
+| POST | `/api/work-orders/{id}/notes` | Add an operational note |
+| GET | `/api/work-orders/dashboard` | Work-order status summary |
+
+Incident queries support `search`, `severity`, `status`, `towerId`,
+`isSimulated`, `page`, and `pageSize`. Work-order queries support
+`search`, `status`, `priority`, `incidentId`,
+`assignedEngineerId`, `page`, and `pageSize`.
+
+### Database migration
+
+The `AddIncidentAndWorkOrderFoundation` migration creates:
+
+- `incidents`
+- `incident_status_history`
+- `work_orders`
+- `work_order_status_history`
+- `work_order_notes`
+
+It adds lifecycle, assignment, due-date, tower, incident and
+timestamp indexes. It creates a partial unique PostgreSQL index that
+allows only one open incident per tower. Apply it only after review
+and explicit database-migration approval.

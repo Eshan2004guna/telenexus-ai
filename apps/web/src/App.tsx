@@ -30,6 +30,8 @@ import LoginPage from "./pages/LoginPage";
 import AccessDeniedPage from "./pages/AccessDeniedPage";
 import UserManagementPage from "./pages/UserManagementPage";
 import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
+import IncidentsPage from "./pages/IncidentsPage";
+import WorkOrdersPage from "./pages/WorkOrdersPage";
 
 import "./App.css";
 
@@ -90,6 +92,12 @@ function renderPage(
 
     case "/topology":
       return <NetworkMonitoringPage />;
+
+    case "/incidents":
+      return <IncidentsPage />;
+
+    case "/work-orders":
+      return <WorkOrdersPage />;
 
     default:
       return (

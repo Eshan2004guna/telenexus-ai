@@ -5,14 +5,17 @@ using Microsoft.IdentityModel.Tokens;
 
 using TeleNexus.Api.Auth;
 using TeleNexus.Api.Identity;
+using TeleNexus.Api.Incidents;
 using TeleNexus.Api.NetworkMonitoring;
 
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
+using TeleNexus.Application.Incidents;
 using TeleNexus.Application.NetworkMonitoring;
 using TeleNexus.Application.Users;
 
 using TeleNexus.Infrastructure.Identity;
+using TeleNexus.Infrastructure.Incidents;
 using TeleNexus.Infrastructure.NetworkMonitoring;
 using TeleNexus.Infrastructure.Persistence;
 using TeleNexus.Infrastructure.Repositories;
@@ -233,6 +236,65 @@ builder.Services.AddAuthorization(options =>
             .RequireAuthenticatedUser()
             .RequireRole(
                 RoleNames.SystemAdministrator));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.IncidentsRead,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.NetworkEngineer,
+                RoleNames.OperationsManager,
+                RoleNames.Viewer));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.IncidentsWrite,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.NetworkEngineer,
+                RoleNames.OperationsManager));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames
+            .IncidentManagementControl,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.WorkOrdersRead,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.NetworkEngineer,
+                RoleNames.OperationsManager,
+                RoleNames.Viewer));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.WorkOrdersManage,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.OperationsManager));
+
+    options.AddPolicy(
+        AuthorizationPolicyNames.WorkOrdersUpdate,
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireRole(
+                RoleNames.SystemAdministrator,
+                RoleNames.NocOperator,
+                RoleNames.NetworkEngineer,
+                RoleNames.OperationsManager));
 });
 
 // =====================================================
@@ -281,6 +343,29 @@ builder.Services.AddSingleton<
 
 builder.Services.AddHostedService<
     NetworkSimulationBackgroundService>();
+
+// Incident and Work Order Management
+
+var incidentManagementOptions =
+    builder.Configuration
+        .GetSection(
+            IncidentManagementOptions.SectionName)
+        .Get<IncidentManagementOptions>()
+    ?? new IncidentManagementOptions();
+
+builder.Services.AddSingleton(
+    incidentManagementOptions);
+
+builder.Services.AddScoped<
+    IIncidentManagementRepository,
+    IncidentManagementRepository>();
+
+builder.Services.AddScoped<
+    IIncidentManagementService,
+    IncidentManagementService>();
+
+builder.Services.AddHostedService<
+    IncidentGenerationBackgroundService>();
 
 // =====================================================
 // 8. Build Application

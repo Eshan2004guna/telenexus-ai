@@ -33,6 +33,23 @@ public class TeleNexusDbContext
     public DbSet<TowerTelemetry> TowerTelemetry =>
         Set<TowerTelemetry>();
 
+    public DbSet<Incident> Incidents =>
+        Set<Incident>();
+
+    public DbSet<IncidentStatusHistory>
+        IncidentStatusHistories =>
+        Set<IncidentStatusHistory>();
+
+    public DbSet<WorkOrder> WorkOrders =>
+        Set<WorkOrder>();
+
+    public DbSet<WorkOrderStatusHistory>
+        WorkOrderStatusHistories =>
+        Set<WorkOrderStatusHistory>();
+
+    public DbSet<WorkOrderNote> WorkOrderNotes =>
+        Set<WorkOrderNote>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -323,6 +340,228 @@ public class TeleNexusDbContext
             entity.HasOne<CellTower>()
                 .WithMany()
                 .HasForeignKey(item => item.TowerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Incident>(entity =>
+        {
+            entity.ToTable("incidents");
+
+            entity.HasKey(incident => incident.Id);
+
+            entity.HasIndex(incident =>
+                    incident.TowerId)
+                .HasFilter(
+                    "\"Status\" NOT IN ('Resolved', 'Closed')")
+                .IsUnique();
+
+            entity.HasIndex(incident =>
+                    new
+                    {
+                        incident.Status,
+                        incident.OpenedAtUtc
+                    });
+
+            entity.Property(incident =>
+                    incident.Title)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(incident =>
+                    incident.Description)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.Property(incident =>
+                    incident.Severity)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(incident =>
+                    incident.Status)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(incident =>
+                    incident.Source)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.Property(incident =>
+                    incident.Version)
+                .IsRequired()
+                .IsConcurrencyToken();
+
+            entity.HasOne<CellTower>()
+                .WithMany()
+                .HasForeignKey(incident =>
+                    incident.TowerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IncidentStatusHistory>(
+            entity =>
+        {
+            entity.ToTable(
+                "incident_status_history");
+
+            entity.HasKey(history => history.Id);
+
+            entity.HasIndex(history =>
+                new
+                {
+                    history.IncidentId,
+                    history.ChangedAtUtc
+                });
+
+            entity.Property(history =>
+                    history.FromStatus)
+                .HasMaxLength(20);
+
+            entity.Property(history =>
+                    history.ToStatus)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(history =>
+                    history.Note)
+                .HasMaxLength(1000);
+
+            entity.HasOne<Incident>()
+                .WithMany()
+                .HasForeignKey(history =>
+                    history.IncidentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WorkOrder>(entity =>
+        {
+            entity.ToTable("work_orders");
+
+            entity.HasKey(workOrder =>
+                workOrder.Id);
+
+            entity.HasIndex(workOrder =>
+                    new
+                    {
+                        workOrder.Status,
+                        workOrder.DueAtUtc
+                    });
+
+            entity.HasIndex(workOrder =>
+                workOrder.AssignedEngineerId);
+
+            entity.HasIndex(workOrder =>
+                workOrder.IncidentId);
+
+            entity.Property(workOrder =>
+                    workOrder.Title)
+                .IsRequired()
+                .HasMaxLength(150);
+
+            entity.Property(workOrder =>
+                    workOrder.Description)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.Property(workOrder =>
+                    workOrder.Priority)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(workOrder =>
+                    workOrder.Status)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(workOrder =>
+                    workOrder.Version)
+                .IsRequired()
+                .IsConcurrencyToken();
+
+            entity.HasOne<Incident>()
+                .WithMany()
+                .HasForeignKey(workOrder =>
+                    workOrder.IncidentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<CellTower>()
+                .WithMany()
+                .HasForeignKey(workOrder =>
+                    workOrder.TowerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(workOrder =>
+                    workOrder.AssignedEngineerId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<
+            WorkOrderStatusHistory>(entity =>
+        {
+            entity.ToTable(
+                "work_order_status_history");
+
+            entity.HasKey(history => history.Id);
+
+            entity.HasIndex(history =>
+                new
+                {
+                    history.WorkOrderId,
+                    history.ChangedAtUtc
+                });
+
+            entity.Property(history =>
+                    history.FromStatus)
+                .HasMaxLength(20);
+
+            entity.Property(history =>
+                    history.ToStatus)
+                .IsRequired()
+                .HasMaxLength(20);
+
+            entity.Property(history =>
+                    history.Note)
+                .HasMaxLength(1000);
+
+            entity.HasOne<WorkOrder>()
+                .WithMany()
+                .HasForeignKey(history =>
+                    history.WorkOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WorkOrderNote>(
+            entity =>
+        {
+            entity.ToTable("work_order_notes");
+
+            entity.HasKey(note => note.Id);
+
+            entity.HasIndex(note =>
+                new
+                {
+                    note.WorkOrderId,
+                    note.CreatedAtUtc
+                });
+
+            entity.Property(note =>
+                    note.Note)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.HasOne<WorkOrder>()
+                .WithMany()
+                .HasForeignKey(note =>
+                    note.WorkOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(note =>
+                    note.AuthorUserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

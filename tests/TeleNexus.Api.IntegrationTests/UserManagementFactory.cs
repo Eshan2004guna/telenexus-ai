@@ -10,6 +10,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Security.Cryptography;
 using TeleNexus.Api.Auth;
 using TeleNexus.Application.Auth;
+using TeleNexus.Application.Incidents;
+using TeleNexus.Application.NetworkMonitoring;
 using TeleNexus.Infrastructure.Identity;
 using TeleNexus.Infrastructure.Persistence;
 using Xunit;
@@ -30,10 +32,29 @@ public sealed class UserManagementFactory
     public string AdministratorToken { get; private set; } =
         string.Empty;
 
+    public string OperationsManagerToken { get; private set; } = string.Empty;
+
     public string ViewerToken { get; private set; } =
         string.Empty;
 
+    public string EngineerToken { get; private set; } =
+        string.Empty;
+
+    public string SecondEngineerToken
+    {
+        get;
+        private set;
+    } = string.Empty;
+
     public Guid AdministratorId { get; private set; }
+
+    public Guid EngineerId { get; private set; }
+
+    public Guid SecondEngineerId
+    {
+        get;
+        private set;
+    }
 
     protected override void ConfigureWebHost(
         IWebHostBuilder builder)
@@ -56,7 +77,13 @@ public sealed class UserManagementFactory
                             "TeleNexus.Test.Client",
 
                         ["Jwt:SigningKey"] =
-                            _signingKey
+                            _signingKey,
+
+                        ["NetworkMonitoring:Enabled"] =
+                            "false",
+
+                        ["IncidentManagement:Enabled"] =
+                            "false"
                     });
             });
 
@@ -68,6 +95,26 @@ public sealed class UserManagementFactory
             services.RemoveAll<
                 IDbContextOptionsConfiguration<
                     TeleNexusDbContext>>();
+
+            services.RemoveAll<
+                NetworkMonitoringOptions>();
+
+            services.AddSingleton(
+                new NetworkMonitoringOptions
+                {
+                    Enabled = false,
+                    IntervalSeconds = 3600
+                });
+
+            services.RemoveAll<
+                IncidentManagementOptions>();
+
+            services.AddSingleton(
+                new IncidentManagementOptions
+                {
+                    Enabled = false,
+                    IntervalSeconds = 3600
+                });
 
             _connection.Open();
 
@@ -121,12 +168,33 @@ public sealed class UserManagementFactory
             RoleNames.SystemAdministrator,
             "administrator.test@telenexus.example");
 
+        var operationsManager = await CreateUserAsync(
+            userManager,
+            RoleNames.OperationsManager,
+            "operations.manager.test@telenexus.example");
+
         var viewer = await CreateUserAsync(
             userManager,
             RoleNames.Viewer,
             "viewer.test@telenexus.example");
 
+        var engineer = await CreateUserAsync(
+            userManager,
+            RoleNames.NetworkEngineer,
+            "engineer.test@telenexus.example");
+
+        var secondEngineer =
+            await CreateUserAsync(
+                userManager,
+                RoleNames.NetworkEngineer,
+                "engineer.second.test@telenexus.example");
+
         AdministratorId = administrator.Id;
+
+        EngineerId = engineer.Id;
+
+        SecondEngineerId =
+            secondEngineer.Id;
 
         var administratorSession =
             await CreateSessionAsync(
@@ -137,6 +205,23 @@ public sealed class UserManagementFactory
             await CreateSessionAsync(
                 dbContext,
                 viewer);
+
+        var engineerSession =
+            await CreateSessionAsync(
+                dbContext,
+                engineer);
+
+        var secondEngineerSession =
+            await CreateSessionAsync(
+                dbContext,
+                secondEngineer);
+
+        var managerSession = await CreateSessionAsync(dbContext, operationsManager);
+        OperationsManagerToken = jwtTokenService.Create(
+            operationsManager,
+            await userManager.GetRolesAsync(operationsManager),
+            managerSession,
+            DateTime.UtcNow.AddMinutes(15)).Token;
 
         AdministratorToken = jwtTokenService.Create(
             administrator,
@@ -149,6 +234,20 @@ public sealed class UserManagementFactory
             await userManager.GetRolesAsync(viewer),
             viewerSession,
             DateTime.UtcNow.AddMinutes(15)).Token;
+
+        EngineerToken = jwtTokenService.Create(
+            engineer,
+            await userManager.GetRolesAsync(engineer),
+            engineerSession,
+            DateTime.UtcNow.AddMinutes(15)).Token;
+
+        SecondEngineerToken =
+            jwtTokenService.Create(
+                secondEngineer,
+                await userManager.GetRolesAsync(
+                    secondEngineer),
+                secondEngineerSession,
+                DateTime.UtcNow.AddMinutes(15)).Token;
     }
 
     public new async Task DisposeAsync()
