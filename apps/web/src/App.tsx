@@ -33,6 +33,7 @@ import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
 import IncidentsPage from "./pages/IncidentsPage";
 import WorkOrdersPage from "./pages/WorkOrdersPage";
 import NetworkIntelligencePage from "./pages/NetworkIntelligencePage";
+import PredictiveAnalyticsPage from "./pages/PredictiveAnalyticsPage";
 
 import "./App.css";
 
@@ -101,6 +102,8 @@ function renderPage(
       return <WorkOrdersPage />;
     case "/intelligence":
       return <NetworkIntelligencePage />;
+    case "/predictive":
+      return <PredictiveAnalyticsPage />;
 
     default:
       return (

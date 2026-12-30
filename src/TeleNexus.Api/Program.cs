@@ -12,6 +12,7 @@ using TeleNexus.Application.Auth;
 using TeleNexus.Application.CellTowers;
 using TeleNexus.Application.Incidents;
 using TeleNexus.Application.Intelligence;
+using TeleNexus.Application.Forecasting;
 using TeleNexus.Application.NetworkMonitoring;
 using TeleNexus.Application.Users;
 
@@ -359,6 +360,9 @@ builder.Services.AddSingleton(
 
 builder.Services.AddSingleton<NetworkIntelligenceEngine>();
 builder.Services.AddScoped<NetworkIntelligenceService>();
+builder.Services.AddSingleton<ForecastEngine>();
+builder.Services.AddSingleton<ForecastWorkspaceState>();
+builder.Services.AddScoped<ForecastWorkspaceService>();
 
 builder.Services.AddScoped<
     IIncidentManagementRepository,
