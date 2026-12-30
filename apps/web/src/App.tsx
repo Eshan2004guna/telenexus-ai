@@ -35,6 +35,7 @@ import WorkOrdersPage from "./pages/WorkOrdersPage";
 import NetworkIntelligencePage from "./pages/NetworkIntelligencePage";
 import PredictiveAnalyticsPage from "./pages/PredictiveAnalyticsPage";
 import CopilotPage from "./pages/CopilotPage";
+import ReportsPage from "./pages/ReportsPage";
 
 import "./App.css";
 
@@ -107,6 +108,8 @@ function renderPage(
       return <PredictiveAnalyticsPage />;
     case "/copilot":
       return <CopilotPage />;
+    case "/reports":
+      return <ReportsPage />;
 
     default:
       return (
