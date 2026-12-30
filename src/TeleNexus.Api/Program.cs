@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 using TeleNexus.Api.Auth;
+using TeleNexus.Api.Deployment;
 using TeleNexus.Api.Identity;
 using TeleNexus.Api.Incidents;
 using TeleNexus.Api.NetworkMonitoring;
@@ -31,14 +32,20 @@ var seedIdentity = args.Contains(
     "--seed-identity",
     StringComparer.OrdinalIgnoreCase);
 
+var migrateDatabase = args.Contains("--migrate-database", StringComparer.OrdinalIgnoreCase);
+if (seedIdentity && migrateDatabase)
+    throw new InvalidOperationException("Choose one maintenance operation at a time.");
+
 var hostArgs = args
     .Where(arg => !string.Equals(
         arg,
         "--seed-identity",
-        StringComparison.OrdinalIgnoreCase))
+        StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(arg, "--migrate-database", StringComparison.OrdinalIgnoreCase))
     .ToArray();
 
 var builder = WebApplication.CreateBuilder(hostArgs);
+var deployment = DeploymentSecurity.Configure(builder);
 
 // =====================================================
 // 1. Controllers and OpenAPI
@@ -388,22 +395,30 @@ builder.Services.AddHostedService<
 var app = builder.Build();
 
 // =====================================================
-// 9. Development Identity Bootstrap
+// 9. Explicit offline database maintenance / identity bootstrap
 // =====================================================
+
+if (migrateDatabase)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<TeleNexusDbContext>();
+    await db.Database.MigrateAsync();
+    Console.WriteLine("Database migrations completed.");
+    return;
+}
 
 if (seedIdentity)
 {
-    if (!app.Environment.IsDevelopment())
+    var bootstrapAction = app.Configuration["IdentityBootstrap:Action"];
+    if (!app.Environment.IsDevelopment() &&
+        (!deployment.LocalPasswordLoginEnabled || bootstrapAction != "seed-admin"))
     {
         throw new InvalidOperationException(
-            "Identity bootstrap is restricted to Development.");
+            "Outside Development only explicit initial administrator seeding is allowed when local password login is enabled.");
     }
 
     await using var scope =
         app.Services.CreateAsyncScope();
-
-    var bootstrapAction =
-        app.Configuration["IdentityBootstrap:Action"];
 
     if (bootstrapAction == "change-password")
     {
@@ -437,11 +452,36 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+deployment.Apply(app);
+
+// The Docker image includes the Vite production output. The separate
+// Vite development server and existing API-only workflow are unchanged.
+var hasWorkspace = app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists;
+var staticOptions = new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path;
+        context.Context.Response.Headers["Cache-Control"] =
+            path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache";
+    }
+};
+
+if (hasWorkspace) app.UseStaticFiles(staticOptions);
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+if (hasWorkspace)
+{
+    // Unknown API routes must never return the React index document.
+    app.MapFallback("/api/{**path}", () => Results.NotFound());
+    app.MapFallbackToFile("index.html", staticOptions);
+}
 
 app.Run();
 

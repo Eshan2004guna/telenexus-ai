@@ -1,6 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using TeleNexus.Api.Deployment;
 using TeleNexus.Api.Auth;
 using TeleNexus.Application.Auth;
 
@@ -16,24 +18,25 @@ public sealed class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
 
-    private readonly IWebHostEnvironment _environment;
+    private readonly DeploymentSecurity _deployment;
 
     public AuthController(
         AuthService authService,
-        IWebHostEnvironment environment)
+        DeploymentSecurity deployment)
     {
         _authService = authService;
-        _environment = environment;
+        _deployment = deployment;
     }
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(DeploymentSecurity.AuthenticationRatePolicy)]
     [RequestSizeLimit(16 * 1024)]
     public async Task<ActionResult<LoginResponse>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_environment.IsDevelopment())
+        if (!_deployment.LocalPasswordLoginEnabled)
         {
             return NotFound();
         }
@@ -56,12 +59,13 @@ public sealed class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting(DeploymentSecurity.AuthenticationRatePolicy)]
     [RequestSizeLimit(16 * 1024)]
     public async Task<ActionResult<LoginResponse>> Refresh(
         [FromBody] RefreshRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_environment.IsDevelopment())
+        if (!_deployment.LocalPasswordLoginEnabled)
         {
             return NotFound();
         }
@@ -86,7 +90,7 @@ public sealed class AuthController : ControllerBase
 public async Task<IActionResult> Logout(
     CancellationToken cancellationToken)
 {
-    if (!_environment.IsDevelopment())
+    if (!_deployment.LocalPasswordLoginEnabled)
     {
         return NotFound();
     }

@@ -1,127 +1,125 @@
 # TeleNexus AI
 
-**AI-Powered Telecom Network Operations & Intelligence Platform**
+**Intelligent telecom network operations — a full-stack simulation and research prototype.**
 
-> Status: Under Development
+Release candidate for v1.0.0. The application manages synthetic network
+infrastructure and observed simulated telemetry; it is not connected to a
+telecommunications operator or authorized to make live network changes.
 
-## Overview
+## Explore the application
 
-TeleNexus AI is an intelligent telecommunications network management platform designed to monitor network infrastructure, detect anomalies, forecast network traffic, and support incident management using artificial intelligence.
+| Workspace | What it demonstrates |
+| --- | --- |
+| Overview, Live Network Map | Inventory and recorded operational KPIs |
+| Network Topology, Infrastructure | Simulated nodes/backhaul, telemetry and tower CRUD |
+| Incidents, Work Orders | Severity classification, response lifecycle, maintenance and assignment |
+| AI Intelligence | Explainable heuristic risk scoring and robust historical anomaly detection |
+| Predictive Analytics | C# logistic regression, time-separated holdout evaluation and persistence baseline |
+| AI Copilot | Read-only deterministic question router using recorded operational evidence |
+| Reports & Analytics | Filtered KPI and workflow reports, CSV export and browser print/PDF |
+| User Management, Settings | Identity, five RBAC roles, session controls, audit logs and workspace preferences |
 
-The project uses simulated telecommunications infrastructure and synthetic network data.
-
-## Key Features
-
-- Real-time Network Monitoring
-- Cell Tower Management
-- Network Topology Visualization
-- Virtual Network Simulator
-- Network Incident Management
-- AI-Powered Anomaly Detection
-- Network Traffic Forecasting
-- Intelligent Fault Classification
-- AI Network Engineer Assistant
-- Role-Based Access Control
-- Performance Analytics and Reporting
-
-## System Architecture
+## Architecture and stack
 
 ```mermaid
 flowchart TD
-    A[React Frontend] --> B[ASP.NET Core API]
-    B --> C[(PostgreSQL)]
-    B --> D[Python AI Service]
-    E[Network Simulator] --> B
-    D --> B
-    B --> F[Incident Management]
+    UI["React + TypeScript / Vite"] -->|"same-origin REST / JWT"| API["ASP.NET Core .NET 10 API"]
+    API --> APP["Application: use cases, analysis and forecasting"]
+    APP --> DOMAIN["Domain entities and rules"]
+    API --> INF["Infrastructure: ASP.NET Identity / EF Core"]
+    INF --> DOMAIN
+    INF --> DB[("PostgreSQL")]
+    SIM["Bounded background simulation and incident evaluation"] --> APP
+    APP -->|"repository contracts"| INF
 ```
 
-## Technology Stack
+- React, TypeScript, Vite, Leaflet and Lucide icons.
+- ASP.NET Core / C# with Domain, Application, Infrastructure and API projects.
+- PostgreSQL, EF Core migrations, Identity, JWT and hashed rotating refresh tokens.
+- C# KPI simulation, median/MAD anomaly analysis, heuristic risk indices and a deterministic logistic-regression experiment. No Python service, LLM, SignalR or external AI key is required.
+- xUnit integration tests with SQLite isolation; PowerShell API regression scripts; Docker CI smoke checks use disposable PostgreSQL.
+- UI loads heavy protected routes on demand; tokens remain in memory, browser preferences are account-scoped.
 
-| Layer | Technology |
-|---|---|
-| Frontend | React, TypeScript, Vite |
-| Backend | C#, ASP.NET Core Web API |
-| Database | PostgreSQL |
-| ORM | Entity Framework Core |
-| AI Service | Python, FastAPI |
-| Machine Learning | Scikit-learn, Pandas, NumPy |
-| Real-Time Communication | SignalR |
-| Testing | xUnit, pytest, Playwright |
-| Version Control | Git, GitHub |
-| DevOps | Docker, GitHub Actions |
+## Quick start
 
-## Artificial Intelligence Capabilities
+**Existing Windows development installation:** Keep your current user secrets,
+database and local administrator. From the repository root in separate terminals:
 
-- Network anomaly detection using machine learning
-- Network traffic and congestion forecasting
-- Intelligent network fault classification
-- Predictive maintenance research
-- Evidence-based incident recommendations
-- Technical document retrieval and AI assistance
+```powershell
+dotnet build
+dotnet run --project src/TeleNexus.Api --no-build --no-launch-profile -- --urls http://127.0.0.1:5080 --environment Development
+```
 
-## Development Roadmap
+```powershell
+npm ci --prefix apps/web
+npm --prefix apps/web run dev
+```
 
-- [ ] Phase 01 - Project Foundation
-- [ ] Phase 02 - Database and Authentication
-- [ ] Phase 03 - Network Infrastructure Management
-- [ ] Phase 04 - Virtual Network Simulator
-- [ ] Phase 05 - Real-Time Network Monitoring
-- [ ] Phase 06 - Incident Management
-- [ ] Phase 07 - Machine Learning Fundamentals
-- [ ] Phase 08 - AI Anomaly Detection
-- [ ] Phase 09 - Network Traffic Forecasting
-- [ ] Phase 10 - AI Fault Classification
-- [ ] Phase 11 - AI Engineer Assistant
-- [ ] Phase 12 - Testing and Security
-- [ ] Phase 13 - Deployment and Documentation
+Open http://localhost:5173 and sign in. Do not reseed your existing database
+just to run this release. No new EF migration is introduced in Phase 14.
 
-## Project Objectives
+**New installation:** See [Deployment guide](docs/DEPLOYMENT.md) for native
+prerequisites, secret handling, database bootstrap and a separate local Docker
+demo on port 8080. The Docker demo never maps the database to the host.
 
-- Develop an industry-oriented telecommunications software prototype.
-- Implement modern full-stack application architecture.
-- Process and visualize real-time network telemetry.
-- Train, evaluate, and integrate machine learning models.
-- Apply software engineering best practices.
+## Build and test
 
-## Data and Project Scope
+```powershell
+dotnet build TeleNexus.slnx -c Release
+dotnet test TeleNexus.slnx -c Release
+npm --prefix apps/web run lint
+npm --prefix apps/web run build
+```
 
-This project uses synthetic network data and virtual telecommunications infrastructure for development, testing, and educational purposes.
+The Phase 13 baseline on the development machine passed 49 integration tests.
+Phase 14 adds production transport, configuration and authentication tests.
+Run the complete suite and the GitHub Actions workflow before creating v1.0.0.
+The [release checklist](docs/RELEASE-CHECKLIST.md) describes required manual
+checks and explicitly separates verified results from pending deployment work.
 
-TeleNexus AI is an independent engineering project and is not affiliated with any telecommunications company.
+## Production safety boundary
 
-## Getting Started
+Local password sign-in, refresh and logout are disabled by default outside
+Development. A controlled HTTPS-only deployment can explicitly opt in; non-HTTPS
+requests are rejected by the application. Do not expose the Development server
+to the Internet. TLS, trusted proxy configuration, secrets, database backups,
+operations monitoring and appropriate identity controls remain operator
+responsibilities. The simulation and automatic incident generation remain
+separately disabled by default outside Development.
 
-Installation and configuration instructions will be added after the initial working version is completed.
+The [deployment guide](docs/DEPLOYMENT.md) documents these controls and limitations,
+including single-process state, absence of MFA/SSO, and per-instance rate limits.
+This is a portfolio/research prototype, not a certified production NOC platform.
 
-## Production HTTPS/TLS and HSTS Requirements
+## Documentation
 
-The production deployment must terminate TLS before requests reach
-the ASP.NET Core API:
+- [Architecture and code walkthrough](docs/ARCHITECTURE.md)
+- [Local setup and deployment](docs/DEPLOYMENT.md)
+- [Release and verification checklist](docs/RELEASE-CHECKLIST.md)
 
-- Serve the API only through HTTPS with a valid, automatically
-  renewed certificate.
-- Redirect all HTTP requests to HTTPS at the load balancer,
-  ingress controller, reverse proxy, or equivalent edge.
-- Configure trusted proxy forwarded headers so the application
-  receives the original scheme and host.
-- Enable HSTS for HTTPS responses using a deployment-specific
-  `max-age`, include-subdomains policy where appropriate, and
-  preload only after confirming every subdomain supports HTTPS.
-- Never expose authentication, refresh-token, password-reset,
-  user-management, or bearer-token endpoints over plaintext HTTP.
-- Keep development-only authentication endpoints disabled outside
-  Development, as enforced by the API.
+## Implementation roadmap
 
-The application does not replace edge TLS enforcement. In a
-production environment, configure the platform ingress or reverse
-proxy to redirect HTTP to HTTPS and emit the
-`Strict-Transport-Security` header. HSTS should not be enabled on
-localhost or on an environment that still serves HTTP.
+- [x] 01 Project foundation
+- [x] 02 Database foundation
+- [x] 03 Infrastructure API
+- [x] 04 Frontend foundation
+- [x] 05 Authentication and RBAC
+- [x] 06 User management and audit
+- [x] 07 Monitoring and telemetry
+- [x] 08 Incidents and work orders
+- [x] 09 Explainable network intelligence
+- [x] 10 Predictive analytics
+- [x] 11 Read-only Copilot
+- [x] 12 Reports and analytics
+- [x] 13 System settings
+- [ ] 14 Release validation and deployment — implementation added; run release checks
 
-## Project Status
+## Data and project scope
 
-Currently in the initial development phase.
+All supplied infrastructure records and generated scenarios are synthetic.
+TeleNexus AI is an independent university/portfolio engineering project, not
+affiliated with a telecommunications company. Model outputs are decision-support
+experiments, not validated equipment-failure probabilities.
 
 ## Phase 07 - Intelligent Network Monitoring & Telemetry
 
@@ -408,8 +406,26 @@ Explicit requested routes continue to take precedence over the landing choice.
 - Intervals, retention, thresholds and deployment configuration remain read-only
   in the UI; configure them via appsettings/environment before server startup.
   This avoids partially updating singleton options while workers are active.
-- Local password login, refresh and logout remain Development-only as in
-  the existing authentication design. This release is a local simulation
-  workspace, not yet a production identity deployment.
+- Local password login, refresh and logout were Development-only in
+  the existing authentication design. Phase 14 adds explicit HTTPS-only
+  opt-in for a controlled deployment, not a production-certified identity system.
 
 No new migration or dependency is required.
+
+
+## Phase 14 — Release engineering
+
+Protected pages are dynamically imported with an accessible loading state and
+an error boundary. The combined container serves the built SPA and API from one
+origin, with explicit 404 behavior for unknown API routes. API responses use
+no-store; content-hashed assets can be cached.
+
+Production configuration adds HTTPS gating, exact-IP trusted forwarded headers,
+optional 30-day HSTS, a restrictive browser security policy, sanitized exception
+handling and fixed-window login/refresh throttling (30 requests per minute per IP
+per API process). The local development workflow remains available on loopback.
+The Docker demo uses a separate persisted database and explicit migration and
+identity commands. CI builds both application layers, runs integration tests and
+smoke-tests the disposable PostgreSQL-backed image. Actual release validation
+must be completed on the target machine/CI; the image is not automatically
+published or publicly deployed.
