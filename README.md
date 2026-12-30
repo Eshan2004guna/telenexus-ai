@@ -305,3 +305,24 @@ All existing tower-read roles have access. The module does not create incidents,
 - Historical flags are separate from the present-time risk index, avoiding a false claim that the index predicts failure. A validated predictive model and evaluation against real outcomes are future work. Simulated telemetry is labelled in the UI; it must not be treated as evidence of a real operational outage.
 
 Open AI Intelligence in the navigation, refresh analysis, and select a site to inspect the evidence. If no telemetry is present, start or run the existing development simulator from Network Topology. The historical baseline collects gradually. Run `dotnet test TeleNexus.slnx` and the frontend build/lint before merging.
+
+## Phase 10 — Predictive Analytics
+
+The Predictive Analytics workspace trains an eight-feature, L2-regularized binary logistic regression model in C# (250 deterministic full-batch gradient steps). No external model or new credentials are needed.
+
+- `GET /api/predictive-analytics`: read the last completed reports for stored simulation and isolated scenario data.
+- `POST /api/predictive-analytics/train`: administrator trains/evaluates against persisted **simulated** tower history and generates a forecast snapshot.
+- `POST /api/predictive-analytics/benchmark`: administrator runs a reproducible artificial 12-site congestion/recovery scenario; this does not read or write operational tower records.
+
+Only existing authenticated tower-read roles can view the results. Only administrators can run models; concurrent jobs are rejected. Results are kept in memory until replaced or the API process restarts. This is a local single-instance research workflow, not a distributed job system or permanent model registry. No database migration. The existing incident and intelligent analysis modules remain separate; the model does not modify or dispatch work orders.
+
+### Experimental protocol
+
+- Target: high or critical KPI condition according to Phase 08 incident limits at the first recorded sample between +60 and +65 minutes. Not hardware failure, outage probability or proof of causality.
+- Inputs: current latency, packet loss, utilization and availability deficit, and their changes relative to a sample 10–15 minutes earlier. Only earlier data are used for features. Read at most 500 recent samples per tower for up to 100 simulated sites in the previous 24 hours; require a valid current, past and target sample. Origins spaced by at least 5 minutes per site. Invalid, unknown-state and real-source samples are excluded.
+- Split: by globally ordered distinct feature timestamps at approximately 70% of labelled origin times; retain training examples only if their **target** is strictly earlier than the split. Holdout examples must originate at or after the split. Remove the gap examples. Standardization means and scales learned from training only, with bounded standardized values. Fit against training only. The split is chronological, not a held-out-tower or independently reserved real-network test.
+- Gate: at least 30 training and 10 holdout examples; training needs at least 5 positives and 5 negatives, holdout at least 3 of each. If not, report Collecting and do not invent predictions or metrics. Fresh predictions require a recent sample (within max(5 min, 3 × simulation interval)) and sufficient earlier history.
+- Evaluate at fixed model score 0.5, reporting accuracy, precision (N/A when undefined), recall, F1 and confusion matrix versus a persistence baseline (current high-risk state). These are experimental estimates on the observed simulation patterns. Test metrics have not been used for threshold tuning; performance below persistence must be reported honestly.
+- Latest forecast scores are uncalibrated 0–100 logistic outputs with signed top model log-odds contributions. Snapshot timestamps and dataset source are displayed; don't treat old forecasts as live. The artificial benchmark has no operational meaning and must never be presented as real-network validation or a model trained on the stored data.
+
+From the Predictive Analytics navigation, choose Stored simulation and Train & forecast. Several hours of varied history may be required. Choose Scenario benchmark and Run benchmark to demonstrate the pipeline immediately without modifying the database. Re-run `dotnet test TeleNexus.slnx` and the frontend build/lint.
