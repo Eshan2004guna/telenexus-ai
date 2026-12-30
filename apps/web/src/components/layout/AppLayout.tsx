@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { useWorkspacePreferences } from "../../settings/useWorkspacePreferences";
+import "../../styles/settings.css";
 
 export default function AppLayout() {
-  const [collapsed, setCollapsed] = useState(false);
+  const { preferences, update } = useWorkspacePreferences();
+  const collapsed = preferences.sidebarCollapsed;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -22,7 +25,7 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <div className={`app-shell ${collapsed ? "is-collapsed" : ""}`}>
+    <div className={`app-shell ${collapsed ? "is-collapsed" : ""} ${preferences.reducedMotion ? "reduce-motion" : ""}`}>
       <Sidebar
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -40,7 +43,7 @@ export default function AppLayout() {
         <Header
           collapsed={collapsed}
           mobileOpen={mobileOpen}
-          onToggleSidebar={() => setCollapsed((value) => !value)}
+          onToggleSidebar={() => update({ sidebarCollapsed: !collapsed })}
           onOpenMobile={() => setMobileOpen(true)}
         />
 

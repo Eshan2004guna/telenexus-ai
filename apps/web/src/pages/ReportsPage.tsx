@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, CalendarRange, ChartColumn, Download, FileText, Printer, RefreshCw, RadioTower, ShieldCheck, TriangleAlert } from "lucide-react";
 import { getOperationsReport } from "../services/reportService";
+import { useWorkspacePreferences } from "../settings/useWorkspacePreferences";
 import { downloadReport } from "../components/reports/reportExport";
 import type { CountReport, OperationsReport, ReportKpis, ReportScope } from "../types/reports";
 import "../styles/reports.css";
@@ -111,7 +112,8 @@ function Result({ r }: { r: OperationsReport }) {
 }
 
 export default function ReportsPage() {
-  const [initial] = useState(() => range(1));
+  const { preferences } = useWorkspacePreferences();
+  const [initial] = useState(() => range(preferences.reportHours));
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [region, setRegion] = useState("");

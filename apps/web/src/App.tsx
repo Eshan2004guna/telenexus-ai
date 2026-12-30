@@ -36,6 +36,8 @@ import NetworkIntelligencePage from "./pages/NetworkIntelligencePage";
 import PredictiveAnalyticsPage from "./pages/PredictiveAnalyticsPage";
 import CopilotPage from "./pages/CopilotPage";
 import ReportsPage from "./pages/ReportsPage";
+import SettingsPage from "./pages/SettingsPage";
+import { useWorkspacePreferences } from "./settings/useWorkspacePreferences";
 
 import "./App.css";
 
@@ -110,6 +112,8 @@ function renderPage(
       return <CopilotPage />;
     case "/reports":
       return <ReportsPage />;
+    case "/settings":
+      return <SettingsPage />;
 
     default:
       return (
@@ -168,6 +172,11 @@ function ProtectedModule({
   );
 }
 
+function WorkspaceHome() {
+  const { preferences } = useWorkspacePreferences();
+  return <Navigate to={preferences.landingPath} replace />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -182,12 +191,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route
                 index
-                element={
-                  <Navigate
-                    to="/overview"
-                    replace
-                  />
-                }
+                element={<WorkspaceHome />}
               />
 
               {navigationGroups.flatMap((group) =>
