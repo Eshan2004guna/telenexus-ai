@@ -326,3 +326,27 @@ Only existing authenticated tower-read roles can view the results. Only administ
 - Latest forecast scores are uncalibrated 0–100 logistic outputs with signed top model log-odds contributions. Snapshot timestamps and dataset source are displayed; don't treat old forecasts as live. The artificial benchmark has no operational meaning and must never be presented as real-network validation or a model trained on the stored data.
 
 From the Predictive Analytics navigation, choose Stored simulation and Train & forecast. Several hours of varied history may be required. Choose Scenario benchmark and Run benchmark to demonstrate the pipeline immediately without modifying the database. Re-run `dotnet test TeleNexus.slnx` and the frontend build/lint.
+
+### Phase 11 — Read-only AI Copilot
+
+The **AI Copilot** workspace at `/copilot` uses a deterministic, allowlisted
+question router to summarize the application's recorded data. It requires
+authentication and the existing tower, incident and work-order read policies.
+It does not use an LLM, a paid API, external data transfer, arbitrary execution,
+or a database migration. Conversation history is held in page memory only;
+questions are independent and no chat history is persisted by this feature.
+
+- `POST /api/copilot/ask` accepts `{"question":"How is the network?"}` (1–300 characters).
+- Supported prompts: network health, highest-risk towers, active incidents,
+  work orders, cached forecast status, isolated scenario benchmark, and
+  `Explain tower <exact tower code>`.
+- Evidence cards contain source, observation/evaluation time where available,
+  and a link to the corresponding workspace. Stale or invalid data is not scored.
+- Forecast summaries distinguish synthetic benchmarking from stored simulation;
+  expired forecast targets are not presented as forward predictions.
+- Suggested explanations require engineer verification. Unsupported requests
+  return help; the assistant never changes accounts, towers, incidents,
+  work orders, sessions, or simulation state, or triggers model training.
+
+Run the integration suite, frontend TypeScript/Vite build and ESLint before
+merging. No new dependencies or database changes are required.
