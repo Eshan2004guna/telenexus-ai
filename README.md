@@ -286,3 +286,22 @@ It adds lifecycle, assignment, due-date, tower, incident and
 timestamp indexes. It creates a partial unique PostgreSQL index that
 allows only one open incident per tower. Apply it only after review
 and explicit database-migration approval.
+
+## Phase 09 — Explainable Network Intelligence
+
+The `/intelligence` workspace reads persisted network telemetry through authenticated read-only APIs:
+
+- `GET /api/network-intelligence/current` — latest telemetry for each reporting tower, operational risk and health indices, assessment timestamp, quality, and ranked evidence.
+- `GET /api/network-intelligence/towers/{towerId}` — selected tower assessment and bounded historical anomaly analysis. Returns 404 when there is no telemetry for the tower.
+
+All existing tower-read roles have access. The module does not create incidents, mutate network equipment, or call an external AI service. Existing simulation and incident workflows remain independent. No migration or new credentials are required.
+
+### Method and limitations
+
+- The risk index is a **heuristic**, not a calibrated probability of a future failure. It reuses the configured Phase 08 incident limits for adverse latency, packet loss, utilization and availability. Each breached KPI contributes 25, 50 or 75 points (medium, high or critical). The strongest signal dominates; other signals contribute one fifth of their points. The score is capped at 100, and the health index is 100 minus risk. Recorded Offline state adds critical evidence; otherwise unexplained Degraded state adds medium evidence.
+- Prioritized possible causes and recommendations are hypotheses tied to the observed KPI; they are not verified root causes. A network engineer must review them before acting.
+- Samples older than max(300 seconds, 3 × configured monitoring interval), invalid core KPIs, unknown state or timestamps more than one minute in the future receive no numeric score. Reporting totals include only towers that have telemetry; silent/unregistered sites are not included in the average.
+- Historical anomaly analysis uses up to 60 distinct earlier samples from the same tower and simulation source in the preceding 24 hours; minimum 12 valid earlier samples. The current sample is excluded. Adverse deviations are scaled by max(1.4826 × median absolute deviation, metric-specific minimum scale) and flagged at 3.5 or above. Floors are 5 ms latency, 0.5 percentage points packet loss, 3 points utilization, and 0.5 points availability. History is bounded by the latest sample; a mixed-source window may yield fewer eligible observations.
+- Historical flags are separate from the present-time risk index, avoiding a false claim that the index predicts failure. A validated predictive model and evaluation against real outcomes are future work. Simulated telemetry is labelled in the UI; it must not be treated as evidence of a real operational outage.
+
+Open AI Intelligence in the navigation, refresh analysis, and select a site to inspect the evidence. If no telemetry is present, start or run the existing development simulator from Network Topology. The historical baseline collects gradually. Run `dotnet test TeleNexus.slnx` and the frontend build/lint before merging.
