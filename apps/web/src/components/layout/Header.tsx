@@ -86,7 +86,7 @@ export default function Header({
         <div className="workspace-badge">
           <span className="workspace-dot" />
 
-          Development
+          Simulation
         </div>
 
         <div className="header-divider" />

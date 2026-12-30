@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using System.Security.Cryptography;
 using TeleNexus.Api.Auth;
 using TeleNexus.Application.Auth;
@@ -56,13 +57,13 @@ public sealed class UserManagementFactory
         private set;
     }
 
-    protected override void ConfigureWebHost(
-        IWebHostBuilder builder)
+    protected override IHost CreateHost(IHostBuilder builder)
     {
+        // Supply isolated settings before Program runs, including in CI.
         builder.UseEnvironment("Development");
 
-        builder.ConfigureAppConfiguration(
-            (_, configuration) =>
+        builder.ConfigureHostConfiguration(
+            configuration =>
             {
                 configuration.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -87,6 +88,12 @@ public sealed class UserManagementFactory
                     });
             });
 
+        return base.CreateHost(builder);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<

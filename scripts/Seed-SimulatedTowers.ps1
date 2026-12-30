@@ -1,6 +1,17 @@
-$ErrorActionPreference = "Stop"
+param(
+    [string]$ApiUrl = "http://127.0.0.1:5080",
+    [string]$Email = "admin@telenexus.example"
+)
 
-$baseUrl = "http://localhost:5080/api/towers"
+$ErrorActionPreference = "Stop"
+$endpoint = [Uri]$ApiUrl
+if (!$endpoint.IsAbsoluteUri -or $endpoint.AbsolutePath -ne "/" -or
+    $endpoint.Query -or $endpoint.Fragment -or $endpoint.UserInfo -or
+    ($endpoint.Scheme -ne "https" -and ($endpoint.Scheme -ne "http" -or !$endpoint.IsLoopback))) {
+    throw "Use an HTTPS API origin or an HTTP loopback development origin."
+}
+$ApiUrl = $ApiUrl.TrimEnd("/")
+$baseUrl = "$ApiUrl/api/towers"
 
 $csv = @'
 Code,Name,Region,Latitude,Longitude,Technology,Status
@@ -33,78 +44,108 @@ TWR-SIM-KEG-001,Kegalle Central,Sabaragamuwa,7.2513,80.3464,4G,Degraded
 TWR-SIM-BAL-001,Balangoda Central,Sabaragamuwa,6.6498,80.6937,4G,Operational
 '@
 
-$rows = $csv | ConvertFrom-Csv
-
-$created = 0
-$skipped = 0
-
-Write-Host "Checking TeleNexus API..." -ForegroundColor Cyan
-
-Invoke-RestMethod `
-    -Uri "${baseUrl}?page=1&pageSize=1" `
-    -Method Get | Out-Null
-
-Write-Host "Seeding simulated towers..." -ForegroundColor Cyan
-
-foreach ($row in $rows) {
-
-    $body = @{
-        towerCode = $row.Code
-        name = "Simulated $($row.Name) Tower"
-        region = $row.Region
-
-        latitude = [decimal]::Parse(
-            $row.Latitude,
-            [System.Globalization.CultureInfo]::InvariantCulture
-        )
-
-        longitude = [decimal]::Parse(
-            $row.Longitude,
-            [System.Globalization.CultureInfo]::InvariantCulture
-        )
-
-        technology = $row.Technology
-        status = $row.Status
-
-    } | ConvertTo-Json -Compress
-
-    try {
-        Invoke-RestMethod `
-            -Uri $baseUrl `
-            -Method Post `
-            -ContentType "application/json" `
-            -Body $body `
-            -TimeoutSec 30 | Out-Null
-
-        $created++
-
-        Write-Host "CREATED: $($row.Code)" `
-            -ForegroundColor Green
+$securePassword = Read-Host "Enter administrator password" -AsSecureString
+$login = $null
+$headers = $null
+try {
+    $loginBody = @{
+        email = $Email
+        password = [System.Net.NetworkCredential]::new("", $securePassword).Password
+    } | ConvertTo-Json
+    $login = Invoke-RestMethod -Uri "$ApiUrl/api/auth/login" -Method Post `
+        -ContentType "application/json" -Body $loginBody -MaximumRedirection 0 -TimeoutSec 30
+    Remove-Variable loginBody -ErrorAction SilentlyContinue
+    $headers = @{ Authorization = "Bearer $($login.accessToken)" }
+    if ($login.user.roles -notcontains "SystemAdministrator") {
+        throw "Use a system administrator account."
     }
-    catch {
-        $response = $_.Exception.Response
 
-        if ($null -ne $response -and
-            [int]$response.StatusCode -eq 409) {
+    $rows = $csv | ConvertFrom-Csv
 
-            $skipped++
+    $created = 0
+    $skipped = 0
 
-            Write-Host "SKIPPED: $($row.Code) already exists" `
-                -ForegroundColor Yellow
+    Write-Host "Checking TeleNexus API..." -ForegroundColor Cyan
+
+    Invoke-RestMethod `
+        -Uri "${baseUrl}?page=1&pageSize=1" `
+        -Method Get -Headers $headers -MaximumRedirection 0 -TimeoutSec 30 | Out-Null
+
+    Write-Host "Seeding simulated towers..." -ForegroundColor Cyan
+
+    foreach ($row in $rows) {
+
+        $body = @{
+            towerCode = $row.Code
+            name = "Simulated $($row.Name) Tower"
+            region = $row.Region
+
+            latitude = [decimal]::Parse(
+                $row.Latitude,
+                [System.Globalization.CultureInfo]::InvariantCulture
+            )
+
+            longitude = [decimal]::Parse(
+                $row.Longitude,
+                [System.Globalization.CultureInfo]::InvariantCulture
+            )
+
+            technology = $row.Technology
+            status = $row.Status
+
+        } | ConvertTo-Json -Compress
+
+        try {
+            Invoke-RestMethod `
+                -Uri $baseUrl `
+                -Method Post `
+                -Headers $headers `
+                -MaximumRedirection 0 `
+                -ContentType "application/json" `
+                -Body $body `
+                -TimeoutSec 30 | Out-Null
+
+            $created++
+
+            Write-Host "CREATED: $($row.Code)" `
+                -ForegroundColor Green
         }
-        else {
-            throw
+        catch {
+            $response = $_.Exception.Response
+
+            if ($null -ne $response -and
+                [int]$response.StatusCode -eq 409) {
+
+                $skipped++
+
+                Write-Host "SKIPPED: $($row.Code) already exists" `
+                    -ForegroundColor Yellow
+            }
+            else {
+                throw
+            }
         }
     }
+
+    $result = Invoke-RestMethod `
+        -Uri "${baseUrl}?page=1&pageSize=1" `
+        -Method Get -Headers $headers -MaximumRedirection 0 -TimeoutSec 30
+
+    Write-Host ""
+    Write-Host "===== SEEDING SUMMARY =====" -ForegroundColor Cyan
+    Write-Host "Created: $created"
+    Write-Host "Skipped: $skipped"
+    Write-Host "Total database towers: $($result.totalCount)"
+    Write-Host "Seeding completed." -ForegroundColor Green
 }
-
-$result = Invoke-RestMethod `
-    -Uri "${baseUrl}?page=1&pageSize=1" `
-    -Method Get
-
-Write-Host ""
-Write-Host "===== SEEDING SUMMARY =====" -ForegroundColor Cyan
-Write-Host "Created: $created"
-Write-Host "Skipped: $skipped"
-Write-Host "Total database towers: $($result.totalCount)"
-Write-Host "Seeding completed." -ForegroundColor Green
+finally {
+    if ($headers) {
+        try {
+            $null = Invoke-RestMethod -Uri "$ApiUrl/api/auth/logout" -Method Post `
+                -Headers $headers -MaximumRedirection 0 -TimeoutSec 15
+        }
+        catch { Write-Warning "Logout failed; revoke the seed session from User Management." }
+    }
+    $securePassword.Dispose()
+    Remove-Variable securePassword, loginBody, login, headers -ErrorAction SilentlyContinue
+}

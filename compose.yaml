@@ -1,0 +1,41 @@
+# A LOCAL, isolated simulation/demo stack. Not a public ingress setup.
+name: telenexus-demo
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: telenexus_ai
+      POSTGRES_USER: telenexus_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a fresh hexadecimal database password in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U telenexus_app -d telenexus_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: telenexus-ai:local
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      AllowedHosts: "localhost;127.0.0.1"
+      ConnectionStrings__TeleNexus: "Host=db;Port=5432;Database=telenexus_ai;Username=telenexus_app;Password=${POSTGRES_PASSWORD:?Set a fresh hexadecimal database password in .env}"
+      Jwt__Issuer: "TeleNexus.LocalDemo"
+      Jwt__Audience: "TeleNexus.LocalDemo.Web"
+      Jwt__SigningKey: ${TELENEXUS_JWT_KEY:?Set a fresh Base64 signing key in .env}
+      NetworkMonitoring__Enabled: "true"
+      IncidentManagement__Enabled: "true"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

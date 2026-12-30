@@ -1,3 +1,4 @@
+import { Component, lazy, Suspense, type ReactNode } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -22,24 +23,52 @@ import AuthProvider from "./auth/AuthProvider";
 
 import { useAuth } from "./auth/AuthContext";
 
-import DashboardPage from "./pages/DashboardPage";
-import InfrastructurePage from "./pages/InfrastructurePage";
-import NetworkMapPage from "./pages/NetworkMapPage";
 import ModulePage from "./pages/ModulePage";
 import LoginPage from "./pages/LoginPage";
 import AccessDeniedPage from "./pages/AccessDeniedPage";
-import UserManagementPage from "./pages/UserManagementPage";
-import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
-import IncidentsPage from "./pages/IncidentsPage";
-import WorkOrdersPage from "./pages/WorkOrdersPage";
-import NetworkIntelligencePage from "./pages/NetworkIntelligencePage";
-import PredictiveAnalyticsPage from "./pages/PredictiveAnalyticsPage";
-import CopilotPage from "./pages/CopilotPage";
-import ReportsPage from "./pages/ReportsPage";
-import SettingsPage from "./pages/SettingsPage";
 import { useWorkspacePreferences } from "./settings/useWorkspacePreferences";
 
 import "./App.css";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const InfrastructurePage = lazy(() => import("./pages/InfrastructurePage"));
+const NetworkMapPage = lazy(() => import("./pages/NetworkMapPage"));
+const UserManagementPage = lazy(() => import("./pages/UserManagementPage"));
+const NetworkMonitoringPage = lazy(() => import("./pages/NetworkMonitoringPage"));
+const IncidentsPage = lazy(() => import("./pages/IncidentsPage"));
+const WorkOrdersPage = lazy(() => import("./pages/WorkOrdersPage"));
+const NetworkIntelligencePage = lazy(() => import("./pages/NetworkIntelligencePage"));
+const PredictiveAnalyticsPage = lazy(() => import("./pages/PredictiveAnalyticsPage"));
+const CopilotPage = lazy(() => import("./pages/CopilotPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+
+class WorkspacePageBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <section className="route-feedback" role="alert">
+          <h2>Unable to open this workspace</h2>
+          <p>Try another page or reload the application. Reloading requires you to sign in again.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload application
+          </button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 
 const descriptions: Record<string, string> = {
   "/overview":
@@ -166,9 +195,12 @@ function ProtectedModule({
     return <AccessDeniedPage />;
   }
 
-  return renderPage(
-    item.path,
-    item.label,
+  return (
+    <WorkspacePageBoundary key={item.path}>
+      <Suspense fallback={<div className="route-feedback" role="status" aria-live="polite">Loading workspace…</div>}>
+        {renderPage(item.path, item.label)}
+      </Suspense>
+    </WorkspacePageBoundary>
   );
 }
 

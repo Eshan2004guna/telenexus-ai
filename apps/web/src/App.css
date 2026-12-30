@@ -456,3 +456,22 @@
     transition: none;
   }
 }
+
+.route-feedback {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 24px;
+  border: 1px solid var(--border-color, #29384a);
+  border-radius: 12px;
+  color: var(--text-secondary, #a5b4c6);
+}
+.route-feedback h2, .route-feedback p { margin: 0; }
+.route-feedback h2 { color: var(--text-primary, #e2e8f0); }
+.route-feedback button {
+  border: 1px solid var(--primary, #22d3ee);
+  background: transparent;
+  color: var(--primary, #22d3ee);
+  padding: 9px 14px;
+  border-radius: 8px;
+}

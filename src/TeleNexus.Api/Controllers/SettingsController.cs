@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TeleNexus.Api.Auth;
+using TeleNexus.Api.Deployment;
 using TeleNexus.Api.NetworkMonitoring;
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.Incidents;
@@ -18,7 +19,7 @@ namespace TeleNexus.Api.Controllers;
 public sealed class SettingsController(
     TeleNexusDbContext db, JwtSettings jwt, NetworkMonitoringOptions monitoring,
     IncidentManagementOptions incidents, NetworkSimulationCoordinator coordinator,
-    IHostEnvironment environment) : ControllerBase
+    IHostEnvironment environment, DeploymentSecurity deployment) : ControllerBase
 {
     [HttpGet("session")]
     public async Task<IActionResult> SessionInfo(CancellationToken ct)
@@ -59,7 +60,7 @@ public sealed class SettingsController(
             environment = environment.EnvironmentName,
             generatedAtUtc = DateTime.UtcNow,
             databaseConnected,
-            localPasswordLoginEnabled = environment.IsDevelopment(),
+            localPasswordLoginEnabled = deployment.LocalPasswordLoginEnabled,
             accessTokenLifetimeMinutes = jwt.AccessTokenLifetime.TotalMinutes,
             simulation = new
             {
