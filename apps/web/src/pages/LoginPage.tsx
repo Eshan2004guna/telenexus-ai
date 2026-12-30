@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
+import { useWorkspacePreferences } from "../settings/useWorkspacePreferences";
 
 import { AuthApiError } from "../services/authService";
 
@@ -31,6 +32,7 @@ export default function LoginPage() {
   const location = useLocation();
 
   const { login, isAuthenticated } = useAuth();
+  const { preferences } = useWorkspacePreferences();
 
   const [email, setEmail] = useState("");
 
@@ -103,7 +105,7 @@ export default function LoginPage() {
       typeof requestedPath === "string" &&
       isKnownPath
         ? requestedPath
-        : "/overview";
+        : preferences.landingPath;
 
     return (
       <Navigate

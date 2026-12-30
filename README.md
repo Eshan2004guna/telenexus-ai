@@ -381,3 +381,35 @@ the API and CSV use UTC. An omitted range defaults to the previous hour.
   sources are not mixed. Current inventory reflects the present database.
 
 No migration or additional package is required.
+
+### Phase 13 — Settings and effective configuration
+
+The `/settings` workspace provides per-account, per-browser preferences:
+default landing page, initial report interval (1/6/24 hours), desktop sidebar
+collapse and reduced motion. Changes apply immediately and are stored under
+a versioned local-storage key with the authenticated user's opaque ID.
+Only allowlisted preference values are stored; no tokens, passwords, emails
+or authorization decisions are saved by this preference store. Corrupt
+values revert to safe defaults and blocked storage falls back to tab memory.
+Explicit requested routes continue to take precedence over the landing choice.
+
+- `GET /api/settings/session` returns creation and expiry of the authenticated
+  current session and maximum access-token lifetime. The validated subject
+  and session claims determine the record; no client-supplied user/session ID
+  can select another session. The account panel uses the authenticated profile.
+- `GET /api/settings/system` requires the existing administrator-only
+  NetworkMonitoring.Control policy. It returns a bounded, explicitly
+  allowlisted snapshot of database connectivity, environment, simulator status,
+  incident automation configuration and non-secret health/risk thresholds.
+  No raw connection settings, signing keys, tokens or exceptions are included.
+- Start/stop simulation reuses the existing authorized, audited control APIs.
+  The runtime schedule is process-local and is reset by startup configuration.
+  Stopping telemetry does not stop the separate incident generator.
+- Intervals, retention, thresholds and deployment configuration remain read-only
+  in the UI; configure them via appsettings/environment before server startup.
+  This avoids partially updating singleton options while workers are active.
+- Local password login, refresh and logout remain Development-only as in
+  the existing authentication design. This release is a local simulation
+  workspace, not yet a production identity deployment.
+
+No new migration or dependency is required.
