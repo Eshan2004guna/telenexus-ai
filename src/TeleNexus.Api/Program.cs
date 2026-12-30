@@ -10,6 +10,7 @@ using TeleNexus.Api.NetworkMonitoring;
 
 using TeleNexus.Application.Auth;
 using TeleNexus.Application.Copilot;
+using TeleNexus.Application.Reporting;
 using TeleNexus.Application.CellTowers;
 using TeleNexus.Application.Incidents;
 using TeleNexus.Application.Intelligence;
@@ -22,6 +23,7 @@ using TeleNexus.Infrastructure.Incidents;
 using TeleNexus.Infrastructure.NetworkMonitoring;
 using TeleNexus.Infrastructure.Persistence;
 using TeleNexus.Infrastructure.Repositories;
+using TeleNexus.Infrastructure.Reporting;
 
 // Detect identity bootstrap mode.
 
@@ -365,6 +367,8 @@ builder.Services.AddSingleton<ForecastEngine>();
 builder.Services.AddSingleton<ForecastWorkspaceState>();
 builder.Services.AddScoped<ForecastWorkspaceService>();
 builder.Services.AddScoped<NetworkCopilotService>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<OperationsReportService>();
 
 builder.Services.AddScoped<
     IIncidentManagementRepository,

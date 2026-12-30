@@ -350,3 +350,34 @@ questions are independent and no chat history is persisted by this feature.
 
 Run the integration suite, frontend TypeScript/Vite build and ESLint before
 merging. No new dependencies or database changes are required.
+
+### Phase 12 — Operations Reports & Analytics
+
+Authenticated users with the existing tower, incident and work-order read
+policies can open `/reports` and request `GET /api/reports/operations`.
+Use ISO-8601 `fromUtc` and `toUtc` values (inclusive start, exclusive end,
+at most seven days), optional `region` and `isSimulated=true|false`.
+The dashboard uses Sri Lanka local time for date controls and report labels;
+the API and CSV use UTC. An omitted range defaults to the previous hour.
+
+- Network and regional reports show sample-weighted availability, latency,
+  packet loss, utilization and download means. Invalid observations are excluded;
+  no valid observations yields null rather than a manufactured zero.
+- Trend intervals are anchored to the selected start: one hour for windows up
+  to 24 hours, six hours otherwise. Missing intervals remain missing.
+- Incidents are the cohort opened within the interval, work orders the cohort
+  created within the interval; work orders inherit the linked incident's source.
+  Status/overdue counts are current, not reconstructed historical status.
+  Mean resolution and completion include only members finishing within the window.
+- Retrospective risk uses each site's latest selected sample and the existing
+  operational risk engine at the sample time, not a live status or a forecast.
+- CSV exports the displayed report data (with spreadsheet formula escaping);
+  Print / PDF uses the browser print dialog. These exports contain operational
+  aggregates, not user credentials or personal account data.
+- Queries are read-only and bounded to 100,000 telemetry rows and 10,000 rows
+  for each workflow type. Exceeding a budget returns HTTP 422 and asks for a
+  shorter range/region; it never silently truncates a report. Multiple reads
+  are not an atomic historical audit snapshot. Simulated and non-simulated
+  sources are not mixed. Current inventory reflects the present database.
+
+No migration or additional package is required.
